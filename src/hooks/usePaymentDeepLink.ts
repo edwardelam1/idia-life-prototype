@@ -15,11 +15,16 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { parsePaymentUri, type NfcPaymentRequest } from '@/services/paymentUriService';
+import { nfcEnabled } from '@/config/featureFlags';
 
 export function usePaymentDeepLink() {
   const [paymentRequest, setPaymentRequest] = useState<NfcPaymentRequest | null>(null);
 
   const handleUri = useCallback((uri: string) => {
+    if (!nfcEnabled()) {
+      console.log('[PaymentDeepLink] Payment links are not released on this platform - ignoring.');
+      return;
+    }
     console.log('[PaymentDeepLink] Received URI:', uri);
     const parsed = parsePaymentUri(uri);
     if (parsed) {
@@ -35,6 +40,9 @@ export function usePaymentDeepLink() {
   }, []);
 
   useEffect(() => {
+    // Not released on this platform: attach no listeners at all.
+    if (!nfcEnabled()) return;
+
     // ── Native deep links via Capacitor ──
     let capListener: any = null;
 

@@ -13,6 +13,7 @@ import { Capacitor } from "@capacitor/core";
 import { isAndroid, isIOS } from "@/services/platform";
 import { parsePaymentRequest, type PaymentRequest } from "@/config/usdc";
 import IDIANFC from "@/plugins/nfc";
+import { nfcEnabled } from "@/config/featureFlags";
 import USDCPaymentModal from "./USDCPaymentModal";
 
 const PaymentTrigger: React.FC = () => {
@@ -32,6 +33,10 @@ const PaymentTrigger: React.FC = () => {
   // ─── NFC Tap Handler (iOS & Android) ─────────────────────────────
 
   const handleNfcTap = useCallback(async () => {
+    if (!nfcEnabled()) {
+      console.warn("[PaymentTrigger][handleNfcTap][BLOCKED] NFC is not released on this platform.");
+      return;
+    }
     console.log("[PaymentTrigger][handleNfcTap][START] Activating NFC hardware polling");
     setNfcError(null);
     setIsNfcListening(true);
@@ -134,6 +139,26 @@ const PaymentTrigger: React.FC = () => {
   // Only render if platform supports NFC, otherwise hide the card completely to keep UI clean
   if (!isIOS() && !isAndroid()) {
     return null;
+  }
+
+  // NFC is not released on this platform: show a non-interactive placeholder.
+  if (!nfcEnabled()) {
+    return (
+      <Card className="bg-white dark:bg-card border border-teal-100 dark:border-teal-900/40 shadow-sm rounded-2xl overflow-hidden mb-4 opacity-80">
+        <CardContent className="p-4 flex items-center justify-between gap-3">
+          <div className="flex-1">
+            <h3 className="text-sm font-black text-slate-800 dark:text-foreground flex items-center gap-2 uppercase tracking-wide">
+              <Smartphone className="w-4 h-4 text-teal-600" />
+              Tap-to-Pay / Payroll
+            </h3>
+            <p className="text-[11px] text-muted-foreground mt-1">Pay and get paid with a tap of your device.</p>
+          </div>
+          <span className="shrink-0 rounded-full border border-teal-600/40 px-3 py-1 text-[10px] font-black uppercase tracking-wide text-teal-600">
+            Coming Soon
+          </span>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (

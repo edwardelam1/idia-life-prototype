@@ -2,6 +2,10 @@
  * useChainReceiveWatcher — polls Base RPC for the connected wallet's
  * ETH, IDIA, and USDC balances and fires `onReceive` when any balance
  * increases. First-run baselines silently (never fires on initial load).
+ *
+ * A balance read that fails is NOT a zero balance. Earlier versions recorded a failed read
+ * as 0, saved that as the baseline, and then reported the wallet's entire balance as
+ * "received" on the next successful poll. A poll with any failed read is now discarded.
  */
 import { useEffect, useRef } from "react";
 import { ethers } from "ethers";
@@ -54,6 +58,8 @@ const resolveBaseRpc = (): string => {
 
 const ERC20_ABI = ["function balanceOf(address account) view returns (uint256)"];
 const POLL_MS = 30_000;
+// v2: baselines saved by v1 may hold zeros from failed reads, so they are not reused.
+const SEEN_KEY_PREFIX = "idia_chain_seen_v2";
 const RPC_DELAY_MS = 400;
 
 export type ChainAsset = "ETH" | "IDIA" | "USDC";
@@ -77,7 +83,7 @@ const sleep = (ms: number) => {
 
 const readSeen = (address: string): BalanceSnapshot | null => {
   try {
-    const raw = localStorage.getItem(`idia_chain_seen_v1:${address.toLowerCase()}`);
+    const raw = localStorage.getItem(`${SEEN_KEY_PREFIX}:${address.toLowerCase()}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (typeof parsed?.eth === "number" && typeof parsed?.idia === "number" && typeof parsed?.usdc === "number") {
@@ -89,7 +95,7 @@ const readSeen = (address: string): BalanceSnapshot | null => {
 
 const writeSeen = (address: string, snap: BalanceSnapshot) => {
   try {
-    localStorage.setItem(`idia_chain_seen_v1:${address.toLowerCase()}`, JSON.stringify(snap));
+    localStorage.setItem(`${SEEN_KEY_PREFIX}:${address.toLowerCase()}`, JSON.stringify(snap));
   } catch {}
 };
 
@@ -131,10 +137,13 @@ export function useChainReceiveWatcher(
 
     const tick = async () => {
       console.log(`🟢 [POLL_LOOP][TICK_START] Beginning token metric pull for wallet target: ${address}`);
+      // Set when any balance read fails; the whole poll is then discarded (see header note).
+      let readFailed = false;
       try {
         console.log("🟢 [POLL_LOOP][RPC_CALL] Fetching USDC token contract allocation balance...");
         const rawUsdc = await usdc.balanceOf(address).catch((err) => {
           console.error("🔴 [POLL_LOOP][RPC_ERROR] USDC balance query execution dropped:", err);
+          readFailed = true;
           return 0n;
         });
         console.log(
@@ -153,6 +162,7 @@ export function useChainReceiveWatcher(
         console.log("🟢 [POLL_LOOP][RPC_CALL] Fetching IDIA token contract allocation balance...");
         const rawIdia = await idia.balanceOf(address).catch((err) => {
           console.error("🔴 [POLL_LOOP][RPC_ERROR] IDIA balance query execution dropped:", err);
+          readFailed = true;
           return 0n;
         });
         console.log(
@@ -171,6 +181,7 @@ export function useChainReceiveWatcher(
         console.log("🟢 [POLL_LOOP][RPC_CALL] Querying chain provider for native Base ETH allocation...");
         const rawEth = await provider.getBalance(address).catch((err) => {
           console.error("🔴 [POLL_LOOP][RPC_ERROR] Native balance check query failed on provider execution:", err);
+          readFailed = true;
           return 0n;
         });
         console.log(
@@ -180,6 +191,13 @@ export function useChainReceiveWatcher(
         if (cancelled) {
           console.log(
             "⚠️ [POLL_LOOP][ABORT] Target hook flag canceled execution before block compilation step reached.",
+          );
+          return;
+        }
+
+        if (readFailed) {
+          console.warn(
+            "⚠️ [POLL_LOOP][SKIP] At least one balance read failed. Discarding this poll and keeping the previous baseline.",
           );
           return;
         }

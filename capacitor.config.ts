@@ -50,10 +50,10 @@ const config: CapacitorConfig = {
       presentationOptions: ["badge", "sound", "alert"],
     },
   },
-  android: {
-    // Preserve WebView debugging across updates (dev-only impact in release builds)
-    webContentsDebuggingEnabled: true,
-  },
+  // android.webContentsDebuggingEnabled is deliberately NOT set. Capacitor then enables
+  // WebView debugging (chrome://inspect) in debug builds and disables it in release builds.
+  // Forcing it to true left the release app inspectable: anyone with a USB cable could open
+  // DevTools inside the installed app and run code next to the wallet.
 };
 
 export default config;

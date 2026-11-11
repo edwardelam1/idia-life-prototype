@@ -24,6 +24,7 @@ import LabelConnectionDialog from "../life/LabelConnectionDialog";
 import ProximityAwarenessOverlay from "../life/ProximityAwarenessOverlay";
 import { localPIIVault, type ConnectionLabel } from "@/lib/localPIIVault";
 import { useNFCBridge } from "@/hooks/useNFCBridge";
+import { nfcEnabled } from "@/config/featureFlags";
 import { useLifeChallengeProgress } from "@/hooks/useLifeChallengeProgress";
 import { toast } from "@/components/ui/sonner";
 import { Award, MessageCircle, Shield, Clock, CheckCircle, Nfc, Plus } from "lucide-react";
@@ -804,19 +805,23 @@ const LifeScreen: React.FC<LifeScreenProps> = ({ onNavigate }) => {
             <DialogTitle>Make a Connection</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <Button
-              className="w-full bg-life-teal text-primary-foreground hover:bg-life-teal/90"
-              disabled={isScanning}
-              onClick={() => initiateSovereignHandshake("STANDARD")}
-            >
-              <Nfc className="mr-2 h-4 w-4" />
-              {isScanning ? "Listening for a tap…" : "NFC Sync"}
-            </Button>
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="h-px flex-1 bg-border" />
-              or
-              <span className="h-px flex-1 bg-border" />
-            </div>
+            {nfcEnabled() && (
+              <>
+                <Button
+                  className="w-full bg-life-teal text-primary-foreground hover:bg-life-teal/90"
+                  disabled={isScanning}
+                  onClick={() => initiateSovereignHandshake("STANDARD")}
+                >
+                  <Nfc className="mr-2 h-4 w-4" />
+                  {isScanning ? "Listening for a tap…" : "NFC Sync"}
+                </Button>
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <span className="h-px flex-1 bg-border" />
+                  or
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+              </>
+            )}
             <div className="space-y-2">
               <Input
                 value={manualGuid}

@@ -95,6 +95,15 @@ export const useSovereignWallet = (userId: string | undefined) => {
     console.log(`\n🌐 [SUPABASE_SYNC_LOG] START: Committing wallet ${newAddress} for UserID: ${userId}`);
 
     try {
+      // STEP 0: Already linked? Then there is nothing to write and nothing to announce.
+      // Without this check every app launch re-saved the same address and raised "Vault Synced".
+      const { data: current } = await supabase.from("profiles").select("wallet_address").eq("id", userId).maybeSingle();
+      if (current?.wallet_address && current.wallet_address.toLowerCase() === newAddress.toLowerCase()) {
+        setGlobalWalletAddress(current.wallet_address);
+        console.log("🌐 [SUPABASE_SYNC_LOG] END: Wallet already linked - no update needed.");
+        return true;
+      }
+
       // STEP 1: UPDATE-only path. The handle_new_user trigger guarantees the row exists.
       // This avoids ever inserting a NULL account_type and tripping profiles_account_type_check.
       const { data: updated, error: updateError } = await supabase

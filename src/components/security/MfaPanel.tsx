@@ -12,6 +12,38 @@ interface Props {
   onSignOut?: () => void;
 }
 
+type Enrollment = { id: string; qr: string; secret: string };
+
+/**
+ * One Authenticator setup per app session, shared by every open panel.
+ * The entry gate and the session sentinel can each show a panel at the same
+ * time; if each enrolled its own factor, the second would delete the setup the
+ * first is displaying and the user's code could never match.
+ */
+let sharedEnrollment: Promise<Enrollment> | null = null;
+
+const startEnrollment = (): Promise<Enrollment> => {
+  if (sharedEnrollment) return sharedEnrollment;
+  const attempt = (async () => {
+    // Clear stale unverified factors, then enroll fresh.
+    const { data } = await supabase.auth.mfa.listFactors();
+    for (const f of data?.all ?? []) {
+      if (f.factor_type === "totp" && f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
+    }
+    const { data: en, error } = await supabase.auth.mfa.enroll({
+      factorType: "totp",
+      friendlyName: `IDIA Life ${Date.now()}`,
+    });
+    if (error) throw error;
+    return { id: en.id, qr: en.totp.qr_code, secret: en.totp.secret };
+  })();
+  sharedEnrollment = attempt;
+  attempt.catch(() => {
+    if (sharedEnrollment === attempt) sharedEnrollment = null;
+  });
+  return attempt;
+};
+
 /** Enrolls an Authenticator app if needed, then verifies a 6-digit code. */
 export default function MfaPanel({ reason, onVerified, onCancel, onSignOut }: Props) {
   const [factorId, setFactorId] = useState<string | null>(null);
@@ -30,21 +62,12 @@ export default function MfaPanel({ reason, onVerified, onCancel, onSignOut }: Pr
         if (verified) {
           if (alive) setFactorId(verified.id);
         } else {
-          // Clear stale unverified factors, then enroll fresh.
-          const { data } = await supabase.auth.mfa.listFactors();
-          for (const f of data?.all ?? []) {
-            if (f.factor_type === "totp" && f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
-          }
-          const { data: en, error } = await supabase.auth.mfa.enroll({
-            factorType: "totp",
-            friendlyName: `IDIA Life ${Date.now()}`,
-          });
-          if (error) throw error;
+          const en = await startEnrollment();
           if (!alive) return;
           setEnrolling(true);
           setFactorId(en.id);
-          setQr(en.totp.qr_code);
-          setSecret(en.totp.secret);
+          setQr(en.qr);
+          setSecret(en.secret);
         }
       } catch (e: any) {
         if (alive) setError(e?.message || "Could not start verification.");
@@ -64,9 +87,17 @@ export default function MfaPanel({ reason, onVerified, onCancel, onSignOut }: Pr
     try {
       const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: value });
       if (error) throw error;
+      sharedEnrollment = null;
       onVerified();
     } catch (e: any) {
-      setError("That code didn't match. Check your authenticator app and try again.");
+      const detail = String(e?.message || "");
+      console.warn(`[MFA_PANEL][VERIFY_FAIL] code=${e?.code ?? "unknown"} message=${detail}`);
+      if (e?.code === "mfa_verification_failed" || /invalid totp/i.test(detail)) {
+        setError("That code didn't match. Check your authenticator app and try again.");
+      } else {
+        // Anything else is not a wrong code (expired setup, network, session) — say so.
+        setError(`Verification could not be completed${detail ? `: ${detail}` : "."}`);
+      }
       setCode("");
     } finally {
       setBusy(false);

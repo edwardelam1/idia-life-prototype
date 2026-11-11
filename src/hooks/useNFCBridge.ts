@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "@/components/ui/sonner";
 import { useProfile } from "@/hooks/useProfile";
+import { nfcEnabled } from "@/config/featureFlags";
 
 /**
  * useNFCBridge — IDIA Sovereign Handshake Bridge
@@ -92,6 +93,14 @@ export function useNFCBridge() {
   const initiateSovereignHandshake = useCallback(
     (mode: NFCBridgeMode = "STANDARD") => {
       console.log("[BRIDGE_HANDSHAKE_START]", { mode });
+
+      if (!nfcEnabled()) {
+        console.warn("[BRIDGE_HANDSHAKE_BLOCKED] NFC is not released on this platform");
+        toast("NFC Sync is coming soon", {
+          description: "Add a Connection with their GUID for now.",
+        });
+        return;
+      }
 
       if (!nfcAllowed) {
         console.warn("[BRIDGE_HANDSHAKE_BLOCKED] NFC disabled in Privacy Settings");
