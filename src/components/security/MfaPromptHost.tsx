@@ -8,7 +8,7 @@ export default function MfaPromptHost() {
   useEffect(() => subscribeMfaPrompt((p) => setReason(p?.reason ?? null)), []);
   if (!reason) return null;
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-background/70 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-[410] flex items-center justify-center bg-background/70 p-4 backdrop-blur-md">
       <MfaPanel key={reason} reason={reason} onVerified={() => settleMfaPrompt(true)} onCancel={() => settleMfaPrompt(false)} />
     </div>
   );
