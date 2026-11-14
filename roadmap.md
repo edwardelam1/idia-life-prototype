@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Block the spotlight and protected content until entry identity verification completes; raise security screens above consent and preserve manual biometric retry/MFA fallback. Verify ordering tests and public rendering; real signed-in/native checks require a device session.
+
 - [x] Clear the failed Terms device-test claim and deploy safe Apple rejection-reason logging; database reset verified and seven sender tests passed.
 - [x] Save Apple settings securely, deploy direct APNs sender, and add automatic signed-in iPhone token registration with checked scoped saves.
 - [x] Prepare the Terms campaign with protected administration, opt-in checks, duplicate prevention, and five passing sender-rule tests.

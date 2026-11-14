@@ -29,11 +29,11 @@ const SessionLockShield = ({ onVerified }: Props) => {
     setStatus("challenging");
     console.log("[SESSION_SENTINEL][SHIELD][START] Firing biological capture challenge.");
 
-    let failOpenTimer: number | undefined;
+    let challengeTimer: number | undefined;
     const cleanup = () => {
       window.removeEventListener("biological:capture-success", handleSuccess);
       window.removeEventListener("biological:capture-error", handleError);
-      window.clearTimeout(failOpenTimer);
+      window.clearTimeout(challengeTimer);
       inFlight.current = false;
     };
     const handleSuccess = () => {
@@ -51,10 +51,10 @@ const SessionLockShield = ({ onVerified }: Props) => {
 
     window.addEventListener("biological:capture-success", handleSuccess);
     window.addEventListener("biological:capture-error", handleError);
-    failOpenTimer = window.setTimeout(() => {
+    challengeTimer = window.setTimeout(() => {
       cleanup();
-      console.warn("[SESSION_SENTINEL][SHIELD][TIMEOUT] Bridge silent for 12s — failing open.");
-      if (mounted.current) onVerified();
+      console.warn("[SESSION_SENTINEL][SHIELD][TIMEOUT] Bridge silent for 12s — remaining locked.");
+      if (mounted.current) setStatus((s) => (s === "mfa" ? s : "rejected"));
     }, 12000);
 
     try {
@@ -103,7 +103,7 @@ const SessionLockShield = ({ onVerified }: Props) => {
 
   if (status === "mfa") {
     return (
-      <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-8 overflow-y-auto bg-background/95 p-4 backdrop-blur-2xl">
+      <div className="fixed inset-0 z-[400] flex flex-col items-center justify-center gap-8 overflow-y-auto bg-background/95 p-4 backdrop-blur-2xl">
         {bridge && fingerprint}
         <MfaPanel
           reason="Enter the code from your authenticator app to unlock IDIA."
@@ -117,7 +117,7 @@ const SessionLockShield = ({ onVerified }: Props) => {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background/95 backdrop-blur-2xl">
+    <div className="fixed inset-0 z-[400] flex flex-col items-center justify-center bg-background/95 backdrop-blur-2xl">
       {fingerprint}
       <p className="mt-8 text-[10px] font-black uppercase tracking-[0.25em] text-muted-foreground">
         {status === "challenging" ? "Verifying Identity" : "Awaiting Biometric Confirmation"}
