@@ -37,7 +37,7 @@ export default function MfaPanel({ reason, onVerified, onCancel, onSignOut }: Pr
           }
           const { data: en, error } = await supabase.auth.mfa.enroll({
             factorType: "totp",
-            friendlyName: `IDIA Life ${Date.now()}`,
+            friendlyName: `Life by IDIA ${Date.now()}`,
           });
           if (error) throw error;
           if (!alive) return;
