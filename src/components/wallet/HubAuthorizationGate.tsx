@@ -167,7 +167,7 @@ const HubAuthorizationGate = () => {
       if (!address) {
         console.log(`${TAG}[NO_WALLET]`);
         setErrorCode("no_wallet");
-        setMessage("There's no wallet in IDIA Life on this device yet. Open the Wallet tab to add one, then try your purchase again.");
+        setMessage("There's no wallet in Life by IDIA on this device yet. Open the Wallet tab to add one, then try your purchase again.");
         setPhase("error");
         return;
       }

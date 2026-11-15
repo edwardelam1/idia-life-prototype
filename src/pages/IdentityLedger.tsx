@@ -139,7 +139,7 @@ export default function IdentityLedger() {
                 {records.length === 0 ? (
                   <div className="px-4 py-8 text-center text-xs text-muted-foreground">
                     No consent records on file yet. Records appear here every time you
-                    grant consent through the DELT protocol.
+                    grant consent through the IDIA Liability Shield.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
