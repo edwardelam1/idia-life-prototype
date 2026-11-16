@@ -9048,6 +9048,51 @@ export type Database = {
           },
         ]
       }
+      push_notification_queue: {
+        Row: {
+          attempts: number
+          body: string
+          category: string
+          created_at: string
+          dedupe_key: string
+          id: string
+          reference_id: string
+          route: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          body: string
+          category: string
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          reference_id: string
+          route?: string
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          body?: string
+          category?: string
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          reference_id?: string
+          route?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       push_tokens: {
         Row: {
           created_at: string
@@ -14069,6 +14114,18 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      enqueue_push: {
+        Args: {
+          p_body: string
+          p_category: string
+          p_key: string
+          p_ref: string
+          p_route: string
+          p_title: string
+          p_user: string
+        }
+        Returns: undefined
       }
       execute_business_cdla: {
         Args: { _business_id: string; _title: string; _version: string }
