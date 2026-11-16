@@ -54,3 +54,5 @@
 - [x] Gov Basescan links use the iOS shell openExternalLink sheet
 - [x] Life map phase 1: one handcrafted vector terrain and mathematically continuous road with shared stop coordinates
 - [ ] Life map phase 2: build one challenge clearing and bubble style after phase 1 visual approval
+
+- [ ] Royalty push: $ USDC format, "Synapse Credit consumption", follow-up alert when second payout settles later
