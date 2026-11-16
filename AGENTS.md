@@ -9,3 +9,4 @@
 - Restrict push configuration checks and campaigns to authenticated server-verified administrators; never expose signing keys or device tokens in responses or logs.
 - Keep the fixed Terms push campaign in its own APNs sender with server-only unique delivery claims and an accepted-device-test prerequisite; this prevents arbitrary alerts and accidental duplicate broadcasts.
 - Log APNs rejection status and documented reason codes only, never raw response bodies or exceptions; this keeps device tokens and signing details out of diagnostics.
+- Queue targeted pushes via database triggers into the service-only `push_notification_queue` and send them only from `push-dispatch`, which re-checks seats, votes, signatures and opt-in before delivery; this keeps alerts permission-scoped and avoids polling.
