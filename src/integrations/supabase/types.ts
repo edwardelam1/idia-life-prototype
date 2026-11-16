@@ -1141,6 +1141,38 @@ export type Database = {
           },
         ]
       }
+      business_gateway_state: {
+        Row: {
+          business_id: string
+          created_at: string
+          is_open: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          is_open?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          is_open?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_gateway_state_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_health_metrics: {
         Row: {
           business_id: string
@@ -1580,6 +1612,16 @@ export type Database = {
         Row: {
           business_health_score: number | null
           business_type: string
+          buyer_destination: string | null
+          buyer_industries: string[]
+          buyer_latency:
+            | Database["public"]["Enums"]["buyer_latency_type"]
+            | null
+          cdla_accepted_at: string | null
+          cdla_signatory_idia_key: string | null
+          cdla_signatory_title: string | null
+          cdla_signatory_user_id: string | null
+          cdla_version: string | null
           city: string | null
           country: string | null
           created_at: string | null
@@ -1615,6 +1657,16 @@ export type Database = {
         Insert: {
           business_health_score?: number | null
           business_type: string
+          buyer_destination?: string | null
+          buyer_industries?: string[]
+          buyer_latency?:
+            | Database["public"]["Enums"]["buyer_latency_type"]
+            | null
+          cdla_accepted_at?: string | null
+          cdla_signatory_idia_key?: string | null
+          cdla_signatory_title?: string | null
+          cdla_signatory_user_id?: string | null
+          cdla_version?: string | null
           city?: string | null
           country?: string | null
           created_at?: string | null
@@ -1650,6 +1702,16 @@ export type Database = {
         Update: {
           business_health_score?: number | null
           business_type?: string
+          buyer_destination?: string | null
+          buyer_industries?: string[]
+          buyer_latency?:
+            | Database["public"]["Enums"]["buyer_latency_type"]
+            | null
+          cdla_accepted_at?: string | null
+          cdla_signatory_idia_key?: string | null
+          cdla_signatory_title?: string | null
+          cdla_signatory_user_id?: string | null
+          cdla_version?: string | null
           city?: string | null
           country?: string | null
           created_at?: string | null
@@ -7190,6 +7252,7 @@ export type Database = {
       }
       mesh_nodes: {
         Row: {
+          business_id: string | null
           cjis_isolated: boolean
           created_at: string
           expires_at: string
@@ -7210,6 +7273,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          business_id?: string | null
           cjis_isolated?: boolean
           created_at?: string
           expires_at?: string
@@ -7230,6 +7294,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          business_id?: string | null
           cjis_isolated?: boolean
           created_at?: string
           expires_at?: string
@@ -7249,7 +7314,15 @@ export type Database = {
           token_hash?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "mesh_nodes_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       mesh_telemetry_events: {
         Row: {
@@ -13842,6 +13915,7 @@ export type Database = {
         Args: { _business_id: string; _pay_center_id: string }
         Returns: number
       }
+      bytea_to_text: { Args: { data: string }; Returns: string }
       calculate_business_health_index: {
         Args: { p_business_id: string; p_location_id?: string }
         Returns: number
@@ -13867,6 +13941,14 @@ export type Database = {
         Returns: number
       }
       can_manage_employee: { Args: { _employee_id: string }; Returns: boolean }
+      can_manage_vulture_nodes: {
+        Args: { _business_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_read_business_mesh_nodes: {
+        Args: { _business_id: string }
+        Returns: boolean
+      }
       charge_service_usage: {
         Args: {
           _description?: string
@@ -13988,6 +14070,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      execute_business_cdla: {
+        Args: { _business_id: string; _title: string; _version: string }
+        Returns: string
+      }
       feature_feed_rate: { Args: { _tier: string }; Returns: number }
       generate_business_provisioning_code: { Args: never; Returns: string }
       generate_pseudonym:
@@ -14019,6 +14105,13 @@ export type Database = {
         Returns: Json
       }
       get_hub_balance: { Args: { uid: string }; Returns: number }
+      get_my_business_memberships: {
+        Args: never
+        Returns: {
+          business_id: string
+          platform_role: string
+        }[]
+      }
       get_my_pay_centers: { Args: never; Returns: Json }
       get_my_service_access: { Args: never; Returns: Json }
       get_nft_radio_tracks: {
@@ -14195,6 +14288,131 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      http: {
+        Args: { request: Database["public"]["CompositeTypes"]["http_request"] }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+        SetofOptions: {
+          from: "http_request"
+          to: "http_response"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      http_delete:
+        | {
+            Args: { uri: string }
+            Returns: Database["public"]["CompositeTypes"]["http_response"]
+            SetofOptions: {
+              from: "*"
+              to: "http_response"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: { content: string; content_type: string; uri: string }
+            Returns: Database["public"]["CompositeTypes"]["http_response"]
+            SetofOptions: {
+              from: "*"
+              to: "http_response"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+      http_get:
+        | {
+            Args: { uri: string }
+            Returns: Database["public"]["CompositeTypes"]["http_response"]
+            SetofOptions: {
+              from: "*"
+              to: "http_response"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: { data: Json; uri: string }
+            Returns: Database["public"]["CompositeTypes"]["http_response"]
+            SetofOptions: {
+              from: "*"
+              to: "http_response"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+      http_head: {
+        Args: { uri: string }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+        SetofOptions: {
+          from: "*"
+          to: "http_response"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      http_header: {
+        Args: { field: string; value: string }
+        Returns: Database["public"]["CompositeTypes"]["http_header"]
+        SetofOptions: {
+          from: "*"
+          to: "http_header"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      http_list_curlopt: {
+        Args: never
+        Returns: {
+          curlopt: string
+          value: string
+        }[]
+      }
+      http_patch: {
+        Args: { content: string; content_type: string; uri: string }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+        SetofOptions: {
+          from: "*"
+          to: "http_response"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      http_post:
+        | {
+            Args: { content: string; content_type: string; uri: string }
+            Returns: Database["public"]["CompositeTypes"]["http_response"]
+            SetofOptions: {
+              from: "*"
+              to: "http_response"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: { data: Json; uri: string }
+            Returns: Database["public"]["CompositeTypes"]["http_response"]
+            SetofOptions: {
+              from: "*"
+              to: "http_response"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+      http_put: {
+        Args: { content: string; content_type: string; uri: string }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+        SetofOptions: {
+          from: "*"
+          to: "http_response"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      http_reset_curlopt: { Args: never; Returns: boolean }
+      http_set_curlopt: {
+        Args: { curlopt: string; value: string }
         Returns: boolean
       }
       increment_community_pool: {
@@ -14532,6 +14750,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_business_gateway: {
+        Args: { _business_id: string; _open: boolean }
+        Returns: boolean
+      }
       set_business_service_provisioning: {
         Args: {
           _business_id: string
@@ -14730,6 +14952,7 @@ export type Database = {
         }
         Returns: string
       }
+      text_to_bytea: { Args: { data: string }; Returns: string }
       trigger_daily_apple_health_sync: {
         Args: never
         Returns: {
@@ -14811,6 +15034,20 @@ export type Database = {
         }
         Returns: undefined
       }
+      urlencode:
+        | { Args: { data: Json }; Returns: string }
+        | {
+            Args: { string: string }
+            Returns: {
+              error: true
+            } & "Could not choose the best candidate function between: public.urlencode(string => bytea), public.urlencode(string => varchar). Try renaming the parameters or the function itself in the database so function overloading can be resolved"
+          }
+        | {
+            Args: { string: string }
+            Returns: {
+              error: true
+            } & "Could not choose the best candidate function between: public.urlencode(string => bytea), public.urlencode(string => varchar). Try renaming the parameters or the function itself in the database so function overloading can be resolved"
+          }
       user_has_permission: {
         Args: { p_permission_name: string; p_user_id: string }
         Returns: boolean
@@ -14903,7 +15140,23 @@ export type Database = {
       user_role: "leadership" | "manager" | "employee" | "csuite"
     }
     CompositeTypes: {
-      [_ in never]: never
+      http_header: {
+        field: string | null
+        value: string | null
+      }
+      http_request: {
+        method: unknown
+        uri: string | null
+        headers: Database["public"]["CompositeTypes"]["http_header"][] | null
+        content_type: string | null
+        content: string | null
+      }
+      http_response: {
+        status: number | null
+        content_type: string | null
+        headers: Database["public"]["CompositeTypes"]["http_header"][] | null
+        content: string | null
+      }
     }
   }
 }
