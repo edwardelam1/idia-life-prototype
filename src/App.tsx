@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -32,20 +32,26 @@ import { useSessionSentinel } from "@/hooks/useSessionSentinel";
 import SessionLockShield from "@/components/SessionLockShield";
 import MfaEntryGate from "@/components/security/MfaEntryGate";
 import MfaPromptHost from "@/components/security/MfaPromptHost";
+import ConsentModalHost from "@/components/ConsentModalHost";
+import { IdentityViewportContext } from "@/components/security/IdentityViewport";
 
 /**
  * Session Sentinel — mounted inside the router so it can navigate on logout.
  * Armed only while a session exists.
  */
-const SessionSentinel = ({ enabled }: { enabled: boolean }) => {
+const SessionSentinel = ({ enabled, children }: { enabled: boolean; children: ReactNode }) => {
   const navigate = useNavigate();
   const { locked, unlock } = useSessionSentinel({
     enabled,
     onLogout: () => navigate("/auth", { replace: true }),
   });
 
-  if (!locked) return null;
-  return <SessionLockShield onVerified={unlock} />;
+  return (
+    <IdentityViewportContext.Provider value={!locked}>
+      <div hidden={locked} aria-hidden={locked ? true : undefined}>{children}</div>
+      {locked && <SessionLockShield onVerified={unlock} />}
+    </IdentityViewportContext.Provider>
+  );
 };
 
 // Architectural Note: Defined outside to prevent re-instantiation on re-renders
@@ -234,9 +240,10 @@ const App = () => {
           <Sonner />
           <BrowserRouter>
             <AnalyticsTracker />
-            <SessionSentinel enabled={!!session} />
-            <MfaEntryGate enabled={!!session} />
+            <MfaEntryGate key={session?.user?.id ?? "signed-out"} enabled={!!session}>
+            <SessionSentinel enabled={!!session}>
             <MfaPromptHost />
+            <ConsentModalHost session={session}>
             <Routes>
               <Route path="/auth" element={session ? <Navigate to="/" replace /> : <Auth />} />
               <Route path="/" element={<Index />} />
@@ -254,18 +261,20 @@ const App = () => {
               <Route path="/secure_vault" element={<Navigate to="/secure-vault" replace />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
-          </BrowserRouter>
-
           {/* ── Hub → Life wallet authorization hand-off ── */}
-          <HubAuthorizationGate />
+          {session && <HubAuthorizationGate />}
 
           {/* ── NFC Payment Modal (root level — catches deep links regardless of route) ── */}
           <NfcPaymentModal
-            isOpen={showNfcPaymentModal}
+            isOpen={!!session && showNfcPaymentModal}
             onClose={() => setShowNfcPaymentModal(false)}
             paymentRequest={paymentRequest}
             onClearPayment={clearPayment}
           />
+            </ConsentModalHost>
+            </SessionSentinel>
+            </MfaEntryGate>
+          </BrowserRouter>
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>

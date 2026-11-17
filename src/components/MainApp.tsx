@@ -18,8 +18,10 @@ import SelfDelegateEducationModal from "./wallet/SelfDelegateEducationModal";
 import RoyaltyInfoModal from "./RoyaltyInfoModal";
 
 import { IDIA_PAY_RELEASE_DATE } from "@/config/release";
+import { useIdentityViewport } from "./security/IdentityViewport";
 
 const MainApp = () => {
+  const identityVerified = useIdentityViewport();
   const [activeTab, setActiveTab] = useState("wallet");
   const [showFriend, setShowFriend] = useState(false);
   const [friendTrigger, setFriendTrigger] = useState<"social" | "wallet" | "data" | "achievement" | undefined>();
@@ -294,7 +296,7 @@ const MainApp = () => {
           </div>
         </nav>
 
-        {showWelcome && <WelcomeSequence tabRefs={tabRefs} onComplete={() => setShowWelcome(false)} />}
+        {identityVerified && showWelcome && <WelcomeSequence tabRefs={tabRefs} onComplete={() => setShowWelcome(false)} />}
         <NoWalletNudge
           isVisible={showNudge}
           onDismiss={dismissNudge}

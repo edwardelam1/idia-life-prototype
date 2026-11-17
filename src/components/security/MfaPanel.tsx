@@ -32,7 +32,7 @@ const startEnrollment = (): Promise<Enrollment> => {
     }
     const { data: en, error } = await supabase.auth.mfa.enroll({
       factorType: "totp",
-      friendlyName: `IDIA Life ${Date.now()}`,
+      friendlyName: `Life by IDIA ${Date.now()}`,
     });
     if (error) throw error;
     return { id: en.id, qr: en.totp.qr_code, secret: en.totp.secret };

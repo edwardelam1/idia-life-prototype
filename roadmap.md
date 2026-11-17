@@ -1,5 +1,21 @@
 # Roadmap
 
+- [x] Align visible app names, connection labels, ledger wording, authenticator setup name, and Android display names with Life by IDIA, IDIA Liability Shield, and IDIA Key; retain internal identifiers and consent behavior.
+
+- [x] Block spotlight and protected content until identity verification completes; security screens above consent, manual retry/MFA preserved, silent biometric timeout remains locked. Eleven ordering/consent tests passed; isolated gate check and desktop/mobile public rendering passed.
+- [ ] Verify entry MFA/Face ID followed by spotlight on a real signed-in iPhone — external unmanaged authentication prevents authenticated browser checks; device session required.
+
+- [x] Clear the failed Terms device-test claim and deploy safe Apple rejection-reason logging; database reset verified and seven sender tests passed.
+- [x] Save Apple settings securely, deploy direct APNs sender, and add automatic signed-in iPhone token registration with checked scoped saves.
+- [x] Prepare the Terms campaign with protected administration, opt-in checks, duplicate prevention, and five passing sender-rule tests.
+- [ ] Test the Terms notification on one real iPhone, confirm display/opening, then send production broadcast after approval — no authenticated administrator session available here; device confirmation required.
+- [ ] Verify Swift AppDelegate and app entry notification registration/presentation/taps — these files were not included in the upload.
+- [x] Review supplied ContentView without compiling or changing Apple Health; required updates documented in Native/iOS-notification-review.md.
+
+- [x] Add mandatory consent pop-up using existing Terms and Authority of Record screens; block root, deep links, and foreground returns until completion.
+- [x] Verify saved-consent and ordering rules with seven passing tests; verify document scrolling and acceptance control on desktop/mobile with no runtime errors.
+- [ ] Verify signed-in consent save/read-back, Escape/backdrop protection, and real iOS/Android return-to-app flow — external unmanaged authentication prevents authenticated browser checks; native devices also required.
+
 - [x] Match royalties pop-up to Welcome to Life; video-only enlargement, X/Escape return, and focus/playback continuity verified in browser.
 - [ ] Verify royalties MP4 autoplay and expansion on real iPhone — needs a device attempt; local Chromium checks used a transcoded copy of the same recording.
 
@@ -38,3 +54,5 @@
 - [x] Gov Basescan links use the iOS shell openExternalLink sheet
 - [x] Life map phase 1: one handcrafted vector terrain and mathematically continuous road with shared stop coordinates
 - [ ] Life map phase 2: build one challenge clearing and bubble style after phase 1 visual approval
+
+- [x] Royalty push: $ USDC format, "Synapse Credit consumption", follow-up alert when second payout settles later

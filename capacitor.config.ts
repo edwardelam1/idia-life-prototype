@@ -18,7 +18,7 @@ console.log(`[INFO] Capacitor server source: ${USE_LOVABLE ? "Lovable preview UR
 
 const config: CapacitorConfig = {
   appId: "com.idia.life",
-  appName: "IDIA Life",
+  appName: "Life by IDIA",
   webDir: "dist",
   server: {
     androidScheme: "https",

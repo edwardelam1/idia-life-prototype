@@ -386,7 +386,7 @@ const BusinessMembershipPanel: React.FC = () => {
                       <span tabIndex={0}>{leaveBtn}</span>
                     </TooltipTrigger>
                     <TooltipContent side="left" className="max-w-[220px] text-xs">
-                      You are the last Org Admin. Closing the business is not allowed from IDIA Life.
+                      You are the last Org Admin. Closing the business is not allowed from Life by IDIA.
                     </TooltipContent>
                   </Tooltip>
                 ) : (

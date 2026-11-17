@@ -39,7 +39,7 @@ const CHALLENGE_INFO: Record<number, { title: string; description: string }> = {
     title: "Assessment",
     description: "Complete your psychometric assessment to begin enhacing your Sphere of Life standing.",
   },
-  2: { title: "Connection", description: "Make a real Connection: sync with someone in person, or enter their GUID." },
+  2: { title: "Connection", description: "Make a real Connection: sync with someone in person, or enter their IDIA Key." },
   3: { title: "Good Deed", description: "Submit a Good Deed you witnessed for verification." },
   4: { title: "Data Source", description: "Attach one data source to your profile." },
   5: { title: "Proposal Vote", description: "Vote on an active governance proposal." },

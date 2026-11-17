@@ -1,4 +1,12 @@
 # Project architecture rules
 
+- Mount protected routes and consent only after `MfaEntryGate` verifies the current account; keep returning-session content hidden and spotlight suspended under `SessionSentinel`, with security layers above consent and onboarding, so verification cannot be visually bypassed. Biometric timeouts remain locked and MFA fallback is manual.
+
 - Keep the Life map's handcrafted vector terrain, shared road/node coordinate system, and presentation in `LifeChallengeMap`; keep completion queries in `useLifeChallengeProgress`, existing action dialogs in `LifeScreen`, and cross-tab navigation in `MainApp`. This guarantees seamless future extensions without bitmap replacement or duplicated workflows.
 - Keep royalties video expansion inside its own dialog with one persistent video element; this preserves playback position and avoids native fullscreen dependencies or changes to shared dialog defaults.
+- Gate all authenticated routes and root-level action dialogs in `ConsentModalHost` before mounting protected content; verify consent against Auth on entry and foreground return, and reuse the existing legal screens inside a non-dismissible dialog so routing and deep links cannot bypass missing consent.
+- Share device-token persistence between push bootstrap and Settings, check database errors, and use scoped SELECT then INSERT/UPDATE; this prevents false registration success and duplicate workflows.
+- Restrict push configuration checks and campaigns to authenticated server-verified administrators; never expose signing keys or device tokens in responses or logs.
+- Keep the fixed Terms push campaign in its own APNs sender with server-only unique delivery claims and an accepted-device-test prerequisite; this prevents arbitrary alerts and accidental duplicate broadcasts.
+- Log APNs rejection status and documented reason codes only, never raw response bodies or exceptions; this keeps device tokens and signing details out of diagnostics.
+- Queue targeted pushes via database triggers into the service-only `push_notification_queue` and send them only from `push-dispatch`, which re-checks seats, votes, signatures and opt-in before delivery; this keeps alerts permission-scoped and avoids polling.

@@ -375,7 +375,7 @@ const LifeScreen: React.FC<LifeScreenProps> = ({ onNavigate }) => {
     console.log("[LIFE_MANUAL_CONNECTION][BEGIN]");
     try {
       if (authUser?.id && peerPayload === authUser.id.toLowerCase()) {
-        throw new Error("That is your own GUID. Enter the other person's GUID.");
+        throw new Error("That is your own IDIA Key. Enter the other person's IDIA Key.");
       }
       // Biometric challenge before the Connection is accepted
       try {
@@ -404,7 +404,7 @@ const LifeScreen: React.FC<LifeScreenProps> = ({ onNavigate }) => {
       console.log("[LIFE_MANUAL_CONNECTION][END:OK]");
     } catch (error: any) {
       console.error("[LIFE_MANUAL_CONNECTION][END:FAIL]", error?.message);
-      setGuidError(error?.message ?? "Check the GUID and try again.");
+      setGuidError(error?.message ?? "Check the IDIA Key and try again.");
     } finally {
       setManualConnecting(false);
     }
@@ -419,7 +419,7 @@ const LifeScreen: React.FC<LifeScreenProps> = ({ onNavigate }) => {
       return;
     }
     if (!GUID_RE.test(value)) {
-      setGuidError("That is not a valid GUID. Check it and try again.");
+      setGuidError("That is not a valid IDIA Key. Check it and try again.");
       return;
     }
     if (!manualConnecting) void resolveConnection(value);
@@ -534,7 +534,7 @@ const LifeScreen: React.FC<LifeScreenProps> = ({ onNavigate }) => {
                 size="sm"
                 className="h-7 gap-1 px-2 text-xs text-teal-600"
                 onClick={() => setConnectionDialogOpen(true)}
-                aria-label="Add a Connection by NFC or GUID"
+                aria-label="Add a Connection by NFC or IDIA Key"
               >
                 Add <Plus className="h-3.5 w-3.5" />
               </Button>
@@ -544,7 +544,7 @@ const LifeScreen: React.FC<LifeScreenProps> = ({ onNavigate }) => {
                 <div className="text-center py-8 space-y-3">
                   <p className="text-muted-foreground">You do not have any Connections yet.</p>
                   <p className="text-xs text-muted-foreground">
-                    Sync in person by tapping phones, or tap Add + to enter their GUID.
+                    Sync in person by tapping phones, or tap Add + to enter their IDIA Key.
                   </p>
                 </div>
               ) : (
@@ -826,7 +826,7 @@ const LifeScreen: React.FC<LifeScreenProps> = ({ onNavigate }) => {
               <Input
                 value={manualGuid}
                 onChange={(event) => handleGuidInput(event.target.value)}
-                placeholder="Enter their GUID"
+                placeholder="Enter their IDIA Key"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}

@@ -1073,6 +1073,106 @@ export type Database = {
           },
         ]
       }
+      business_credit_ledger: {
+        Row: {
+          amount: number
+          business_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          employee_id: string | null
+          entry_type: string
+          id: string
+          pay_center_id: string | null
+          reference_id: string | null
+        }
+        Insert: {
+          amount: number
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          employee_id?: string | null
+          entry_type: string
+          id?: string
+          pay_center_id?: string | null
+          reference_id?: string | null
+        }
+        Update: {
+          amount?: number
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          employee_id?: string | null
+          entry_type?: string
+          id?: string
+          pay_center_id?: string | null
+          reference_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_credit_ledger_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_credit_ledger_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_credit_ledger_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_credit_ledger_pay_center_id_fkey"
+            columns: ["pay_center_id"]
+            isOneToOne: false
+            referencedRelation: "business_pay_centers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_gateway_state: {
+        Row: {
+          business_id: string
+          created_at: string
+          is_open: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          is_open?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          is_open?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_gateway_state_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_health_metrics: {
         Row: {
           business_id: string
@@ -1212,6 +1312,50 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "business_locations_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_pay_centers: {
+        Row: {
+          business_id: string
+          code: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          name: string
+          removed_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          removed_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          removed_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_pay_centers_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
@@ -1468,6 +1612,16 @@ export type Database = {
         Row: {
           business_health_score: number | null
           business_type: string
+          buyer_destination: string | null
+          buyer_industries: string[]
+          buyer_latency:
+            | Database["public"]["Enums"]["buyer_latency_type"]
+            | null
+          cdla_accepted_at: string | null
+          cdla_signatory_idia_key: string | null
+          cdla_signatory_title: string | null
+          cdla_signatory_user_id: string | null
+          cdla_version: string | null
           city: string | null
           country: string | null
           created_at: string | null
@@ -1503,6 +1657,16 @@ export type Database = {
         Insert: {
           business_health_score?: number | null
           business_type: string
+          buyer_destination?: string | null
+          buyer_industries?: string[]
+          buyer_latency?:
+            | Database["public"]["Enums"]["buyer_latency_type"]
+            | null
+          cdla_accepted_at?: string | null
+          cdla_signatory_idia_key?: string | null
+          cdla_signatory_title?: string | null
+          cdla_signatory_user_id?: string | null
+          cdla_version?: string | null
           city?: string | null
           country?: string | null
           created_at?: string | null
@@ -1538,6 +1702,16 @@ export type Database = {
         Update: {
           business_health_score?: number | null
           business_type?: string
+          buyer_destination?: string | null
+          buyer_industries?: string[]
+          buyer_latency?:
+            | Database["public"]["Enums"]["buyer_latency_type"]
+            | null
+          cdla_accepted_at?: string | null
+          cdla_signatory_idia_key?: string | null
+          cdla_signatory_title?: string | null
+          cdla_signatory_user_id?: string | null
+          cdla_version?: string | null
           city?: string | null
           country?: string | null
           created_at?: string | null
@@ -3125,6 +3299,24 @@ export type Database = {
         }
         Relationships: []
       }
+      duna_member_count_cache: {
+        Row: {
+          checked_at: string
+          id: boolean
+          member_count: number
+        }
+        Insert: {
+          checked_at?: string
+          id?: boolean
+          member_count: number
+        }
+        Update: {
+          checked_at?: string
+          id?: boolean
+          member_count?: number
+        }
+        Relationships: []
+      }
       economic_impact_metrics: {
         Row: {
           business_id: string | null
@@ -3295,6 +3487,122 @@ export type Database = {
           verification_status?: string | null
         }
         Relationships: []
+      }
+      employee_pay_centers: {
+        Row: {
+          business_id: string
+          can_buy: boolean
+          can_spend: boolean
+          created_at: string
+          employee_id: string
+          id: string
+          pay_center_id: string
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          can_buy?: boolean
+          can_spend?: boolean
+          created_at?: string
+          employee_id: string
+          id?: string
+          pay_center_id: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          can_buy?: boolean
+          can_spend?: boolean
+          created_at?: string
+          employee_id?: string
+          id?: string
+          pay_center_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_pay_centers_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_pay_centers_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_pay_centers_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_pay_centers_pay_center_id_fkey"
+            columns: ["pay_center_id"]
+            isOneToOne: false
+            referencedRelation: "business_pay_centers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_profile_changes: {
+        Row: {
+          action: string
+          business_id: string
+          changed_by: string
+          changed_by_name: string | null
+          created_at: string
+          employee_id: string
+          field: string | null
+          id: string
+          new_value: string | null
+          old_value: string | null
+        }
+        Insert: {
+          action: string
+          business_id: string
+          changed_by: string
+          changed_by_name?: string | null
+          created_at?: string
+          employee_id: string
+          field?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+        }
+        Update: {
+          action?: string
+          business_id?: string
+          changed_by?: string
+          changed_by_name?: string | null
+          created_at?: string
+          employee_id?: string
+          field?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_profile_changes_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_profile_changes_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       employee_schedules: {
         Row: {
@@ -3511,10 +3819,12 @@ export type Database = {
           address: string | null
           assigned_locations: string[] | null
           business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
-          email: string
+          email: string | null
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
           hire_date: string | null
@@ -3526,6 +3836,7 @@ export type Database = {
           name: string
           notes: string | null
           overtime_rate: number | null
+          pay_center_id: string | null
           pay_frequency: string | null
           permission_template_id: string | null
           permissions: Json | null
@@ -3545,10 +3856,12 @@ export type Database = {
           address?: string | null
           assigned_locations?: string[] | null
           business_id: string
+          can_buy_credits?: boolean
+          can_spend_company_credits?: boolean
           city?: string | null
           created_at?: string
           direct_deposit_enabled?: boolean | null
-          email: string
+          email?: string | null
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
           hire_date?: string | null
@@ -3560,6 +3873,7 @@ export type Database = {
           name: string
           notes?: string | null
           overtime_rate?: number | null
+          pay_center_id?: string | null
           pay_frequency?: string | null
           permission_template_id?: string | null
           permissions?: Json | null
@@ -3579,10 +3893,12 @@ export type Database = {
           address?: string | null
           assigned_locations?: string[] | null
           business_id?: string
+          can_buy_credits?: boolean
+          can_spend_company_credits?: boolean
           city?: string | null
           created_at?: string
           direct_deposit_enabled?: boolean | null
-          email?: string
+          email?: string | null
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
           hire_date?: string | null
@@ -3594,6 +3910,7 @@ export type Database = {
           name?: string
           notes?: string | null
           overtime_rate?: number | null
+          pay_center_id?: string | null
           pay_frequency?: string | null
           permission_template_id?: string | null
           permissions?: Json | null
@@ -3608,7 +3925,15 @@ export type Database = {
           user_id?: string | null
           zip?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "employees_pay_center_id_fkey"
+            columns: ["pay_center_id"]
+            isOneToOne: false
+            referencedRelation: "business_pay_centers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       endorsements: {
         Row: {
@@ -6060,47 +6385,6 @@ export type Database = {
           },
         ]
       }
-      lidd_extraction_events: {
-        Row: {
-          aca_hash_key: string | null
-          citizen_guid: string
-          created_at: string
-          extraction_timestamp: string
-          extractor_id: string
-          id: string
-          payment_status: string
-          synapse_credit_cost: number
-        }
-        Insert: {
-          aca_hash_key?: string | null
-          citizen_guid: string
-          created_at?: string
-          extraction_timestamp: string
-          extractor_id: string
-          id?: string
-          payment_status?: string
-          synapse_credit_cost?: number
-        }
-        Update: {
-          aca_hash_key?: string | null
-          citizen_guid?: string
-          created_at?: string
-          extraction_timestamp?: string
-          extractor_id?: string
-          id?: string
-          payment_status?: string
-          synapse_credit_cost?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "lidd_extraction_events_citizen_guid_fkey"
-            columns: ["citizen_guid"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["platform_guid"]
-          },
-        ]
-      }
       life_challenge_progress: {
         Row: {
           assessment_completed_at: string | null
@@ -6968,6 +7252,7 @@ export type Database = {
       }
       mesh_nodes: {
         Row: {
+          business_id: string | null
           cjis_isolated: boolean
           created_at: string
           expires_at: string
@@ -6988,6 +7273,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          business_id?: string | null
           cjis_isolated?: boolean
           created_at?: string
           expires_at?: string
@@ -7008,6 +7294,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          business_id?: string | null
           cjis_isolated?: boolean
           created_at?: string
           expires_at?: string
@@ -7027,7 +7314,15 @@ export type Database = {
           token_hash?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "mesh_nodes_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       mesh_telemetry_events: {
         Row: {
@@ -8715,6 +9010,89 @@ export type Database = {
         }
         Relationships: []
       }
+      push_campaign_deliveries: {
+        Row: {
+          apns_status: number | null
+          campaign: string
+          created_at: string
+          id: string
+          push_token_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          apns_status?: number | null
+          campaign: string
+          created_at?: string
+          id?: string
+          push_token_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          apns_status?: number | null
+          campaign?: string
+          created_at?: string
+          id?: string
+          push_token_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_campaign_deliveries_push_token_id_fkey"
+            columns: ["push_token_id"]
+            isOneToOne: false
+            referencedRelation: "push_tokens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_notification_queue: {
+        Row: {
+          attempts: number
+          body: string
+          category: string
+          created_at: string
+          dedupe_key: string
+          id: string
+          reference_id: string
+          route: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          body: string
+          category: string
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          reference_id: string
+          route?: string
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          body?: string
+          category?: string
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          reference_id?: string
+          route?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       push_tokens: {
         Row: {
           created_at: string
@@ -9388,6 +9766,32 @@ export type Database = {
         }
         Relationships: []
       }
+      security_observation_nodes: {
+        Row: {
+          created_at: string
+          node_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          node_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          node_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_observation_nodes_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: true
+            referencedRelation: "mesh_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       security_preferences: {
         Row: {
           aegis_protocol: boolean | null
@@ -9423,6 +9827,56 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      security_threat_observations: {
+        Row: {
+          action_type: string | null
+          agent_name: string
+          created_at: string
+          event_index: number
+          id: string
+          ledger_id: string
+          observation_kind: string
+          observed_at: string
+          severity: string
+          signals: Json
+          updated_at: string
+        }
+        Insert: {
+          action_type?: string | null
+          agent_name: string
+          created_at?: string
+          event_index: number
+          id?: string
+          ledger_id: string
+          observation_kind: string
+          observed_at: string
+          severity: string
+          signals: Json
+          updated_at?: string
+        }
+        Update: {
+          action_type?: string | null
+          agent_name?: string
+          created_at?: string
+          event_index?: number
+          id?: string
+          ledger_id?: string
+          observation_kind?: string
+          observed_at?: string
+          severity?: string
+          signals?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_threat_observations_ledger_id_fkey"
+            columns: ["ledger_id"]
+            isOneToOne: false
+            referencedRelation: "vulture_ledger"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       security_ticker: {
         Row: {
@@ -10833,6 +11287,47 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      trust_extraction_events: {
+        Row: {
+          aca_hash_key: string | null
+          citizen_guid: string
+          created_at: string
+          extraction_timestamp: string
+          extractor_id: string
+          id: string
+          payment_status: string
+          synapse_credit_cost: number
+        }
+        Insert: {
+          aca_hash_key?: string | null
+          citizen_guid: string
+          created_at?: string
+          extraction_timestamp: string
+          extractor_id: string
+          id?: string
+          payment_status?: string
+          synapse_credit_cost?: number
+        }
+        Update: {
+          aca_hash_key?: string | null
+          citizen_guid?: string
+          created_at?: string
+          extraction_timestamp?: string
+          extractor_id?: string
+          id?: string
+          payment_status?: string
+          synapse_credit_cost?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lidd_extraction_events_citizen_guid_fkey"
+            columns: ["citizen_guid"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["platform_guid"]
           },
         ]
       }
@@ -12697,6 +13192,47 @@ export type Database = {
         }
         Relationships: []
       }
+      lidd_extraction_events: {
+        Row: {
+          aca_hash_key: string | null
+          citizen_guid: string | null
+          created_at: string | null
+          extraction_timestamp: string | null
+          extractor_id: string | null
+          id: string | null
+          payment_status: string | null
+          synapse_credit_cost: number | null
+        }
+        Insert: {
+          aca_hash_key?: string | null
+          citizen_guid?: string | null
+          created_at?: string | null
+          extraction_timestamp?: string | null
+          extractor_id?: string | null
+          id?: string | null
+          payment_status?: string | null
+          synapse_credit_cost?: number | null
+        }
+        Update: {
+          aca_hash_key?: string | null
+          citizen_guid?: string | null
+          created_at?: string | null
+          extraction_timestamp?: string | null
+          extractor_id?: string | null
+          id?: string | null
+          payment_status?: string | null
+          synapse_credit_cost?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lidd_extraction_events_citizen_guid_fkey"
+            columns: ["citizen_guid"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["platform_guid"]
+          },
+        ]
+      }
       member_wallet_directory: {
         Row: {
           user_id: string | null
@@ -13377,6 +13913,10 @@ export type Database = {
         Args: { run_id: string; timeout_seconds?: number }
         Returns: boolean
       }
+      allocate_credits_to_pay_center: {
+        Args: { _amount: number; _business_id: string; _pay_center_id: string }
+        Returns: Json
+      }
       anonymize_location: {
         Args: { lat: number; lng: number }
         Returns: string
@@ -13410,7 +13950,17 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      authorize_pay_center: {
+        Args: { _operation: string; _pay_center_id: string; _user_id: string }
+        Returns: string
+      }
       auto_promote_pending_veto: { Args: never; Returns: number }
+      bundle_measurement_label: { Args: { value: string }; Returns: string }
+      business_wallet_balance: {
+        Args: { _business_id: string; _pay_center_id: string }
+        Returns: number
+      }
+      bytea_to_text: { Args: { data: string }; Returns: string }
       calculate_business_health_index: {
         Args: { p_business_id: string; p_location_id?: string }
         Returns: number
@@ -13435,6 +13985,15 @@ export type Database = {
         }
         Returns: number
       }
+      can_manage_employee: { Args: { _employee_id: string }; Returns: boolean }
+      can_manage_vulture_nodes: {
+        Args: { _business_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_read_business_mesh_nodes: {
+        Args: { _business_id: string }
+        Returns: boolean
+      }
       charge_service_usage: {
         Args: {
           _description?: string
@@ -13457,9 +14016,38 @@ export type Database = {
         Args: { p_fiat_amount: number; p_pseudo_id: string }
         Returns: undefined
       }
+      create_pay_center: {
+        Args: { _business_id: string; _code?: string; _name: string }
+        Returns: {
+          business_id: string
+          code: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          name: string
+          removed_at: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "business_pay_centers"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       decrement_hub_cash: {
         Args: { amount_to_deduct: number; target_user_id: string }
         Returns: undefined
+      }
+      deduct_business_credits: {
+        Args: {
+          _amount: number
+          _business_id: string
+          _reason: string
+          _reference_id: string
+        }
+        Returns: Json
       }
       deduct_synapse_credit: {
         Args: { amount_to_deduct: number; target_enterprise_id: string }
@@ -13473,6 +14061,75 @@ export type Database = {
           p_user_id: string
         }
         Returns: number
+      }
+      duna_membership_candidates: {
+        Args: never
+        Returns: {
+          user_id: string
+          wallet_address: string
+        }[]
+      }
+      employee_actor: {
+        Args: { _business_id: string }
+        Returns: {
+          aca_secured: boolean
+          address: string | null
+          assigned_locations: string[] | null
+          business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
+          city: string | null
+          created_at: string
+          direct_deposit_enabled: boolean | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          hire_date: string | null
+          hourly_rate: number | null
+          id: string
+          is_ephemeral: boolean
+          job_title: string | null
+          last_login: string | null
+          name: string
+          notes: string | null
+          overtime_rate: number | null
+          pay_center_id: string | null
+          pay_frequency: string | null
+          permission_template_id: string | null
+          permissions: Json | null
+          phone: string | null
+          platform_role: string
+          role: string
+          salary_type: string | null
+          state: string | null
+          status: string
+          tax_filing_status: string | null
+          updated_at: string
+          user_id: string | null
+          zip: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      enqueue_push: {
+        Args: {
+          p_body: string
+          p_category: string
+          p_key: string
+          p_ref: string
+          p_route: string
+          p_title: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      execute_business_cdla: {
+        Args: { _business_id: string; _title: string; _version: string }
+        Returns: string
       }
       feature_feed_rate: { Args: { _tier: string }; Returns: number }
       generate_business_provisioning_code: { Args: never; Returns: string }
@@ -13500,7 +14157,19 @@ export type Database = {
         }[]
       }
       get_average_rating: { Args: { p_ratee_id: string }; Returns: number }
+      get_business_wallet_summary: {
+        Args: { _business_id: string }
+        Returns: Json
+      }
       get_hub_balance: { Args: { uid: string }; Returns: number }
+      get_my_business_memberships: {
+        Args: never
+        Returns: {
+          business_id: string
+          platform_role: string
+        }[]
+      }
+      get_my_pay_centers: { Args: never; Returns: Json }
       get_my_service_access: { Args: never; Returns: Json }
       get_nft_radio_tracks: {
         Args: { _limit?: number }
@@ -13526,6 +14195,7 @@ export type Database = {
           count: number
         }[]
       }
+      get_security_defense_coverage: { Args: never; Returns: Json }
       get_security_event_detail: { Args: { _id: string }; Returns: Json }
       get_service_role_key: { Args: never; Returns: string }
       get_staging_aggregates: {
@@ -13554,8 +14224,16 @@ export type Database = {
         }[]
       }
       get_synapse_balance: { Args: { uid: string }; Returns: number }
+      get_team_identity_display: {
+        Args: { _business_id: string }
+        Returns: {
+          avatar_url: string
+          platform_guid: string
+          user_id: string
+        }[]
+      }
       get_user_business_access: {
-        Args: { p_user_id: string }
+        Args: { p_user_id?: string }
         Returns: {
           business_id: string
         }[]
@@ -13607,6 +14285,52 @@ export type Database = {
           metadata: Json
         }[]
       }
+      grant_employee_access: {
+        Args: { _employee_id: string }
+        Returns: {
+          aca_secured: boolean
+          address: string | null
+          assigned_locations: string[] | null
+          business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
+          city: string | null
+          created_at: string
+          direct_deposit_enabled: boolean | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          hire_date: string | null
+          hourly_rate: number | null
+          id: string
+          is_ephemeral: boolean
+          job_title: string | null
+          last_login: string | null
+          name: string
+          notes: string | null
+          overtime_rate: number | null
+          pay_center_id: string | null
+          pay_frequency: string | null
+          permission_template_id: string | null
+          permissions: Json | null
+          phone: string | null
+          platform_role: string
+          role: string
+          salary_type: string | null
+          state: string | null
+          status: string
+          tax_filing_status: string | null
+          updated_at: string
+          user_id: string | null
+          zip: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       grant_hat: {
         Args: { _hat_type: string; _target_user: string }
         Returns: string
@@ -13621,6 +14345,131 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      http: {
+        Args: { request: Database["public"]["CompositeTypes"]["http_request"] }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+        SetofOptions: {
+          from: "http_request"
+          to: "http_response"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      http_delete:
+        | {
+            Args: { uri: string }
+            Returns: Database["public"]["CompositeTypes"]["http_response"]
+            SetofOptions: {
+              from: "*"
+              to: "http_response"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: { content: string; content_type: string; uri: string }
+            Returns: Database["public"]["CompositeTypes"]["http_response"]
+            SetofOptions: {
+              from: "*"
+              to: "http_response"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+      http_get:
+        | {
+            Args: { uri: string }
+            Returns: Database["public"]["CompositeTypes"]["http_response"]
+            SetofOptions: {
+              from: "*"
+              to: "http_response"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: { data: Json; uri: string }
+            Returns: Database["public"]["CompositeTypes"]["http_response"]
+            SetofOptions: {
+              from: "*"
+              to: "http_response"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+      http_head: {
+        Args: { uri: string }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+        SetofOptions: {
+          from: "*"
+          to: "http_response"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      http_header: {
+        Args: { field: string; value: string }
+        Returns: Database["public"]["CompositeTypes"]["http_header"]
+        SetofOptions: {
+          from: "*"
+          to: "http_header"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      http_list_curlopt: {
+        Args: never
+        Returns: {
+          curlopt: string
+          value: string
+        }[]
+      }
+      http_patch: {
+        Args: { content: string; content_type: string; uri: string }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+        SetofOptions: {
+          from: "*"
+          to: "http_response"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      http_post:
+        | {
+            Args: { content: string; content_type: string; uri: string }
+            Returns: Database["public"]["CompositeTypes"]["http_response"]
+            SetofOptions: {
+              from: "*"
+              to: "http_response"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: { data: Json; uri: string }
+            Returns: Database["public"]["CompositeTypes"]["http_response"]
+            SetofOptions: {
+              from: "*"
+              to: "http_response"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+      http_put: {
+        Args: { content: string; content_type: string; uri: string }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+        SetofOptions: {
+          from: "*"
+          to: "http_response"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      http_reset_curlopt: { Args: never; Returns: boolean }
+      http_set_curlopt: {
+        Args: { curlopt: string; value: string }
         Returns: boolean
       }
       increment_community_pool: {
@@ -13688,7 +14537,24 @@ export type Database = {
         }
         Returns: string
       }
+      log_employee_change: {
+        Args: {
+          _action: string
+          _field: string
+          _new: string
+          _old: string
+          _t: Database["public"]["Tables"]["employees"]["Row"]
+        }
+        Returns: undefined
+      }
       mask_owner: { Args: { _id: string }; Returns: string }
+      mirror_anon_table_exposure: {
+        Args: { _tables: string[] }
+        Returns: {
+          blocked: boolean
+          table_name: string
+        }[]
+      }
       process_idia_telemetry: {
         Args: {
           p_credit: number
@@ -13728,10 +14594,12 @@ export type Database = {
           address: string | null
           assigned_locations: string[] | null
           business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
-          email: string
+          email: string | null
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
           hire_date: string | null
@@ -13743,6 +14611,7 @@ export type Database = {
           name: string
           notes: string | null
           overtime_rate: number | null
+          pay_center_id: string | null
           pay_frequency: string | null
           permission_template_id: string | null
           permissions: Json | null
@@ -13771,10 +14640,12 @@ export type Database = {
           address: string | null
           assigned_locations: string[] | null
           business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
-          email: string
+          email: string | null
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
           hire_date: string | null
@@ -13786,6 +14657,7 @@ export type Database = {
           name: string
           notes: string | null
           overtime_rate: number | null
+          pay_center_id: string | null
           pay_frequency: string | null
           permission_template_id: string | null
           permissions: Json | null
@@ -13827,6 +14699,53 @@ export type Database = {
         Returns: number
       }
       release_relayer_lock: { Args: { run_id: string }; Returns: undefined }
+      remove_pay_center: { Args: { _pay_center_id: string }; Returns: Json }
+      require_org_admin: {
+        Args: { _business_id: string }
+        Returns: {
+          aca_secured: boolean
+          address: string | null
+          assigned_locations: string[] | null
+          business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
+          city: string | null
+          created_at: string
+          direct_deposit_enabled: boolean | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          hire_date: string | null
+          hourly_rate: number | null
+          id: string
+          is_ephemeral: boolean
+          job_title: string | null
+          last_login: string | null
+          name: string
+          notes: string | null
+          overtime_rate: number | null
+          pay_center_id: string | null
+          pay_frequency: string | null
+          permission_template_id: string | null
+          permissions: Json | null
+          phone: string | null
+          platform_role: string
+          role: string
+          salary_type: string | null
+          state: string | null
+          status: string
+          tax_filing_status: string | null
+          updated_at: string
+          user_id: string | null
+          zip: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       reset_my_mfa_factors: { Args: never; Returns: undefined }
       resolve_security_event: {
         Args: { _id: string; _resolved?: boolean }
@@ -13849,10 +14768,12 @@ export type Database = {
           address: string | null
           assigned_locations: string[] | null
           business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
-          email: string
+          email: string | null
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
           hire_date: string | null
@@ -13864,6 +14785,7 @@ export type Database = {
           name: string
           notes: string | null
           overtime_rate: number | null
+          pay_center_id: string | null
           pay_frequency: string | null
           permission_template_id: string | null
           permissions: Json | null
@@ -13885,6 +14807,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_business_gateway: {
+        Args: { _business_id: string; _open: boolean }
+        Returns: boolean
+      }
       set_business_service_provisioning: {
         Args: {
           _business_id: string
@@ -13894,6 +14820,127 @@ export type Database = {
           _vulture_rate: number
         }
         Returns: Json
+      }
+      set_employee_active: {
+        Args: { _active: boolean; _employee_id: string }
+        Returns: {
+          aca_secured: boolean
+          address: string | null
+          assigned_locations: string[] | null
+          business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
+          city: string | null
+          created_at: string
+          direct_deposit_enabled: boolean | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          hire_date: string | null
+          hourly_rate: number | null
+          id: string
+          is_ephemeral: boolean
+          job_title: string | null
+          last_login: string | null
+          name: string
+          notes: string | null
+          overtime_rate: number | null
+          pay_center_id: string | null
+          pay_frequency: string | null
+          permission_template_id: string | null
+          permissions: Json | null
+          phone: string | null
+          platform_role: string
+          role: string
+          salary_type: string | null
+          state: string | null
+          status: string
+          tax_filing_status: string | null
+          updated_at: string
+          user_id: string | null
+          zip: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_employee_credit_access: {
+        Args: {
+          _can_buy: boolean
+          _can_spend: boolean
+          _employee_id: string
+          _pay_center_id: string
+        }
+        Returns: {
+          aca_secured: boolean
+          address: string | null
+          assigned_locations: string[] | null
+          business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
+          city: string | null
+          created_at: string
+          direct_deposit_enabled: boolean | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          hire_date: string | null
+          hourly_rate: number | null
+          id: string
+          is_ephemeral: boolean
+          job_title: string | null
+          last_login: string | null
+          name: string
+          notes: string | null
+          overtime_rate: number | null
+          pay_center_id: string | null
+          pay_frequency: string | null
+          permission_template_id: string | null
+          permissions: Json | null
+          phone: string | null
+          platform_role: string
+          role: string
+          salary_type: string | null
+          state: string | null
+          status: string
+          tax_filing_status: string | null
+          updated_at: string
+          user_id: string | null
+          zip: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_employee_pay_centers: {
+        Args: { _assignments: Json; _employee_id: string }
+        Returns: undefined
+      }
+      set_pay_center_active: {
+        Args: { _active: boolean; _pay_center_id: string }
+        Returns: {
+          business_id: string
+          code: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          name: string
+          removed_at: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "business_pay_centers"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_usdc_balance: {
         Args: {
@@ -13949,6 +14996,10 @@ export type Database = {
         Args: { _owner: string; _topic: string }
         Returns: Json
       }
+      start_pay_center_feed_session: {
+        Args: { _owner: string; _pay_center_id: string; _topic: string }
+        Returns: Json
+      }
       submit_variance_correction: {
         Args: {
           _corrective_action: string
@@ -13958,6 +15009,7 @@ export type Database = {
         }
         Returns: string
       }
+      text_to_bytea: { Args: { data: string }; Returns: string }
       trigger_daily_apple_health_sync: {
         Args: never
         Returns: {
@@ -13985,6 +15037,52 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      update_employee_profile: {
+        Args: { _changes: Json; _employee_id: string }
+        Returns: {
+          aca_secured: boolean
+          address: string | null
+          assigned_locations: string[] | null
+          business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
+          city: string | null
+          created_at: string
+          direct_deposit_enabled: boolean | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          hire_date: string | null
+          hourly_rate: number | null
+          id: string
+          is_ephemeral: boolean
+          job_title: string | null
+          last_login: string | null
+          name: string
+          notes: string | null
+          overtime_rate: number | null
+          pay_center_id: string | null
+          pay_frequency: string | null
+          permission_template_id: string | null
+          permissions: Json | null
+          phone: string | null
+          platform_role: string
+          role: string
+          salary_type: string | null
+          state: string | null
+          status: string
+          tax_filing_status: string | null
+          updated_at: string
+          user_id: string | null
+          zip: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       update_raw_health_data_status: {
         Args: {
           p_error_message?: string
@@ -13993,6 +15091,20 @@ export type Database = {
         }
         Returns: undefined
       }
+      urlencode:
+        | { Args: { data: Json }; Returns: string }
+        | {
+            Args: { string: string }
+            Returns: {
+              error: true
+            } & "Could not choose the best candidate function between: public.urlencode(string => bytea), public.urlencode(string => varchar). Try renaming the parameters or the function itself in the database so function overloading can be resolved"
+          }
+        | {
+            Args: { string: string }
+            Returns: {
+              error: true
+            } & "Could not choose the best candidate function between: public.urlencode(string => bytea), public.urlencode(string => varchar). Try renaming the parameters or the function itself in the database so function overloading can be resolved"
+          }
       user_has_permission: {
         Args: { p_permission_name: string; p_user_id: string }
         Returns: boolean
@@ -14004,6 +15116,10 @@ export type Database = {
           p_wallet_address: string
         }
         Returns: boolean
+      }
+      validate_team_member_key: {
+        Args: { _business_id: string; _platform_guid: string }
+        Returns: string
       }
       vault_note_append: {
         Args: { p_content: string; p_note_id: string }
@@ -14081,7 +15197,23 @@ export type Database = {
       user_role: "leadership" | "manager" | "employee" | "csuite"
     }
     CompositeTypes: {
-      [_ in never]: never
+      http_header: {
+        field: string | null
+        value: string | null
+      }
+      http_request: {
+        method: unknown
+        uri: string | null
+        headers: Database["public"]["CompositeTypes"]["http_header"][] | null
+        content_type: string | null
+        content: string | null
+      }
+      http_response: {
+        status: number | null
+        content_type: string | null
+        headers: Database["public"]["CompositeTypes"]["http_header"][] | null
+        content: string | null
+      }
     }
   }
 }
