@@ -9,22 +9,72 @@ interface Props {
   onVerified: () => void;
 }
 
+/** iOS shell: Secure Enclave bridge exposed by the WKWebView host. */
 const hasEnclaveBridge = () =>
   typeof window !== "undefined" && !!(window as any).webkit?.messageHandlers?.triggerBiologicalCapture;
 
 /**
- * Biometrics-first lock shield. A failed/declined Face ID keeps the shield up;
+ * Android shell: native BiometricPrompt exposed by IDIABiometricPlugin.kt.
+ * Only consulted when the iOS bridge is absent, so iOS behaviour is unchanged.
+ */
+const getAndroidBiometric = (): any =>
+  typeof window !== "undefined" && !hasEnclaveBridge()
+    ? (window as any).Capacitor?.Plugins?.IDIABiometric
+    : undefined;
+
+const hasBiometricPath = () => hasEnclaveBridge() || !!getAndroidBiometric();
+
+/**
+ * Biometrics-first lock shield. A failed/declined biometric keeps the shield up;
  * tapping the fingerprint retries, and "Use MFA" manually opens the code gate.
  */
 const SessionLockShield = ({ onVerified }: Props) => {
-  const bridge = hasEnclaveBridge();
+  const bridge = hasBiometricPath();
   const [status, setStatus] = useState<"challenging" | "rejected" | "mfa">(bridge ? "challenging" : "mfa");
   const inFlight = useRef(false);
   const mounted = useRef(true);
   const cleanupRef = useRef<() => void>(() => {});
+  // Latest callback, so an Android prompt that outlives a re-render still reports to the current parent.
+  const onVerifiedRef = useRef(onVerified);
+  onVerifiedRef.current = onVerified;
+
+  /** Android: one native BiometricPrompt at a time; the result is a promise, not a window event. */
+  const challengeAndroid = useCallback(() => {
+    const plugin = getAndroidBiometric();
+    if (!plugin || inFlight.current) return;
+    inFlight.current = true;
+    setStatus("challenging");
+    // Nothing to tear down: the prompt is owned by the OS and resolves or rejects on its own.
+    cleanupRef.current = () => {};
+    console.log("[SESSION_SENTINEL][SHIELD][START] Firing Android BiometricPrompt.");
+
+    Promise.resolve()
+      .then(() => plugin.authenticate({ title: "Unlock IDIA", subtitle: "Confirm your identity" }))
+      .then((result: any) => {
+        inFlight.current = false;
+        if (!mounted.current) return;
+        if (result?.verified) {
+          console.log("[SESSION_SENTINEL][SHIELD][END:OK] Identity confirmed by Android BiometricPrompt.");
+          setBiometricsAvailable(true);
+          onVerifiedRef.current();
+        } else {
+          console.warn("[SESSION_SENTINEL][SHIELD][END:FAIL] Android prompt returned without verification.");
+          setStatus((s) => (s === "mfa" ? s : "rejected"));
+        }
+      })
+      .catch((e: any) => {
+        inFlight.current = false;
+        console.warn(`[SESSION_SENTINEL][SHIELD][END:FAIL] ${e?.message || "BIOMETRIC_REJECTED"}`);
+        if (mounted.current) setStatus((s) => (s === "mfa" ? s : "rejected"));
+      });
+  }, []);
 
   const challenge = useCallback(() => {
-    if (!hasEnclaveBridge() || inFlight.current) return;
+    if (!hasEnclaveBridge()) {
+      challengeAndroid();
+      return;
+    }
+    if (inFlight.current) return;
     inFlight.current = true;
     setStatus("challenging");
     console.log("[SESSION_SENTINEL][SHIELD][START] Firing biological capture challenge.");
@@ -64,7 +114,7 @@ const SessionLockShield = ({ onVerified }: Props) => {
       console.error("[SESSION_SENTINEL][SHIELD] Bridge post failed", err);
       if (mounted.current) setStatus("rejected");
     }
-  }, [onVerified]);
+  }, [onVerified, challengeAndroid]);
 
   useEffect(() => {
     mounted.current = true;

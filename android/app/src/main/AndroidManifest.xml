@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-<!-- NFC -->
-<uses-permission android:name="android.permission.NFC" />
+<!-- NFC is not released on Android yet (see NFC_ENABLED in MainActivity.kt).
+     The app therefore holds no NFC permission and cannot read tags.
+     To release, restore these two lines (keep required="false" so phones without NFC can still install):
+     <uses-permission android:name="android.permission.NFC" />
+     <uses-feature android:name="android.hardware.nfc" android:required="false" />
+-->
 <uses-permission android:name="android.permission.VIBRATE" />
 <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-<uses-feature android:name="android.hardware.nfc" android:required="true" />
 
 <!-- Health Connect -->
 <uses-permission android:name="android.permission.health.READ_STEPS" />
@@ -66,7 +69,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- idialife:// deep links (OAuth, ACA, NFC Pay) -->
+            <!-- idialife:// deep links (OAuth, ACA). idialife://pay is ignored in MainActivity while NFC is unreleased. -->
             <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -74,7 +77,10 @@
                 <data android:scheme="idialife" />
             </intent-filter>
 
-            <!-- ethereum: URI scheme (EIP-681 from NFC tags and external links) -->
+            <!-- NFC payments are not released on Android yet, so the app does not register for
+                 ethereum: links or NFC tags. Tapping a tag or opening such a link is handled by
+                 the phone as if this app were not installed. To release, restore:
+
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -82,12 +88,12 @@
                 <data android:scheme="ethereum" />
             </intent-filter>
 
-            <!-- NFC NDEF discovery for ethereum: URIs -->
             <intent-filter>
                 <action android:name="android.nfc.action.NDEF_DISCOVERED" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="ethereum" />
             </intent-filter>
+            -->
 
         </activity>
 
