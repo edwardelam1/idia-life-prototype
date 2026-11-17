@@ -21,8 +21,11 @@ export default function ConsentModalHost({ session, children }: { session: Sessi
     const check = async () => {
       if (!alive) return;
       const request = ++sequence;
-      setChecking(true);
-      setFailed(false);
+      // Only block the screen on the first check; background re-checks run silently.
+      setVerified(current => {
+        if (current?.id !== userId) { setChecking(true); setFailed(false); }
+        return current;
+      });
       console.log("[CONSENT_GUARD][BEGIN] Checking current consent with Auth.");
       try {
         const { data, error } = await supabase.auth.getUser();
@@ -32,14 +35,19 @@ export default function ConsentModalHost({ session, children }: { session: Sessi
         console.log(`[CONSENT_GUARD][END] required=${nextConsentRoute(data.user.user_metadata) ?? "none"}`);
       } catch {
         if (!alive || request !== sequence) return;
-        setVerified(null);
-        setFailed(true);
+        // Keep an already-verified account open on transient network failures.
+        setVerified(current => {
+          if (current?.id === userId) return current;
+          setFailed(true);
+          return null;
+        });
         console.log("[CONSENT_GUARD][END] BLOCKED: Unable to verify consent.");
       } finally {
         if (alive && request === sequence) setChecking(false);
       }
     };
-    if (!session) {
+    const userId = session?.user.id;
+    if (!userId) {
       setVerified(null);
       setChecking(false);
       return;
@@ -47,7 +55,6 @@ export default function ConsentModalHost({ session, children }: { session: Sessi
     void check();
     const onForeground = () => {
       if (document.visibilityState === "visible") void check();
-      else setChecking(true);
     };
     const onNativeResume = () => { void check(); };
     document.addEventListener("visibilitychange", onForeground);
@@ -58,7 +65,6 @@ export default function ConsentModalHost({ session, children }: { session: Sessi
     void import("@capacitor/app").then(async ({ App }) => {
       const listener = await App.addListener("appStateChange", ({ isActive }) => {
         if (isActive) void check();
-        else if (alive) setChecking(true);
       });
       if (!alive) void listener.remove();
       else removeNative = () => { void listener.remove(); };
@@ -71,7 +77,7 @@ export default function ConsentModalHost({ session, children }: { session: Sessi
       window.removeEventListener("app:foreground", onNativeResume);
       removeNative?.();
     };
-  }, [session, attempt]);
+  }, [session?.user.id, attempt]);
 
   if (!session) return <>{children}</>;
   // Also block the first render after an account switch, before the effect runs.
