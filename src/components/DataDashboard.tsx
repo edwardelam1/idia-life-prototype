@@ -397,7 +397,7 @@ const DataDashboard = () => {
 
   const visibleConnections = connections.filter((c) => {
     if (c.connection_type === "apple_health") return isIOS() || isWeb();
-    if (c.connection_type === "health_connect") return isAndroid() || isIOS();
+    if (c.connection_type === "health_connect") return isAndroid();
     if (c.connection_type === "ford") return true;
     if (c.connection_type === "strava") return true;
     if (c.connection_type === "nest") return true;
@@ -417,7 +417,6 @@ const DataDashboard = () => {
 
   const healthType = isAndroid() ? "health_connect" : "apple_health";
   const hasHealth = getConnectionStatus(healthType);
-  const hasGoogleHealthIOS = isIOS() ? getConnectionStatus("health_connect") : true;
   const hasFord = getConnectionStatus("ford");
   const hasStrava = getConnectionStatus("strava");
   const hasNest = getConnectionStatus("nest");
@@ -455,31 +454,6 @@ const DataDashboard = () => {
           </div>
           <p className="text-[10px] font-bold mt-2 uppercase tracking-wider text-muted-foreground text-center">
             {isAndroid() ? "Health Connect" : "Apple Health"}
-          </p>
-          <p className="text-[9px] text-muted-foreground/70 mt-0.5 text-center">Biometrics</p>
-        </div>
-      ),
-    },
-    !hasGoogleHealthIOS && {
-      name: "Google Health",
-      content: (
-        <div
-          className="flex flex-col items-center cursor-pointer group"
-          role="button"
-          tabIndex={0}
-          aria-label="Connect Google Health"
-          onClick={() => setShowAndroidHealthModal(true)}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" && event.key !== " ") return;
-            event.preventDefault();
-            setShowAndroidHealthModal(true);
-          }}
-        >
-          <div className="w-16 h-16 rounded-full overflow-hidden bg-background shadow-sm border border-border transition-all group-hover:scale-105 flex items-center justify-center">
-            <img src={googleHealthLogo} alt="Google Health" className="w-8 h-8 object-contain" />
-          </div>
-          <p className="text-[10px] font-bold mt-2 uppercase tracking-wider text-muted-foreground text-center">
-            Google Health
           </p>
           <p className="text-[9px] text-muted-foreground/70 mt-0.5 text-center">Biometrics</p>
         </div>
