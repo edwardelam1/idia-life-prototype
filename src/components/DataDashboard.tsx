@@ -17,10 +17,12 @@ import FordConnectionModal from "./FordConnectionModal";
 import StravaConnectionModal from "./StravaConnectionModal";
 import NestConnectionModal from "./NestConnectionModal";
 import nestLogoAsset from "@/assets/nest-logo.png.asset.json";
+import googleHealthLogoAsset from "@/assets/google-health-logo.png.asset.json";
 import { InfiniteCarousel } from "@/components/ui/infinite-carousel";
 
 const stravaLogo = stravaLogoAsset.url;
 const nestLogo = nestLogoAsset.url;
+const googleHealthLogo = googleHealthLogoAsset.url;
 import { isAndroid, isIOS, isWeb } from "@/services/platform";
 import { generateACAHash } from "@/utils/acaGenerator";
 import { useWalletBalance } from "@/hooks/useWalletBalance";
@@ -395,7 +397,7 @@ const DataDashboard = () => {
 
   const visibleConnections = connections.filter((c) => {
     if (c.connection_type === "apple_health") return isIOS() || isWeb();
-    if (c.connection_type === "health_connect") return isAndroid();
+    if (c.connection_type === "health_connect") return isAndroid() || isIOS();
     if (c.connection_type === "ford") return true;
     if (c.connection_type === "strava") return true;
     if (c.connection_type === "nest") return true;
@@ -415,6 +417,7 @@ const DataDashboard = () => {
 
   const healthType = isAndroid() ? "health_connect" : "apple_health";
   const hasHealth = getConnectionStatus(healthType);
+  const hasGoogleHealthIOS = isIOS() ? getConnectionStatus("health_connect") : true;
   const hasFord = getConnectionStatus("ford");
   const hasStrava = getConnectionStatus("strava");
   const hasNest = getConnectionStatus("nest");
@@ -441,7 +444,7 @@ const DataDashboard = () => {
         >
           <div className="w-16 h-16 rounded-full overflow-hidden bg-background shadow-sm border border-border transition-all group-hover:scale-105 flex items-center justify-center">
             {isAndroid() ? (
-              <Activity className="w-8 h-8 text-green-600" />
+              <img src={googleHealthLogo} alt="Google Health" className="w-8 h-8 object-contain" />
             ) : (
               <img
                 src="/lovable-uploads/8f82179a-e516-4c98-8c9f-aae3ee45c242.png"
@@ -452,6 +455,31 @@ const DataDashboard = () => {
           </div>
           <p className="text-[10px] font-bold mt-2 uppercase tracking-wider text-muted-foreground text-center">
             {isAndroid() ? "Health Connect" : "Apple Health"}
+          </p>
+          <p className="text-[9px] text-muted-foreground/70 mt-0.5 text-center">Biometrics</p>
+        </div>
+      ),
+    },
+    !hasGoogleHealthIOS && {
+      name: "Google Health",
+      content: (
+        <div
+          className="flex flex-col items-center cursor-pointer group"
+          role="button"
+          tabIndex={0}
+          aria-label="Connect Google Health"
+          onClick={() => setShowAndroidHealthModal(true)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            setShowAndroidHealthModal(true);
+          }}
+        >
+          <div className="w-16 h-16 rounded-full overflow-hidden bg-background shadow-sm border border-border transition-all group-hover:scale-105 flex items-center justify-center">
+            <img src={googleHealthLogo} alt="Google Health" className="w-8 h-8 object-contain" />
+          </div>
+          <p className="text-[10px] font-bold mt-2 uppercase tracking-wider text-muted-foreground text-center">
+            Google Health
           </p>
           <p className="text-[9px] text-muted-foreground/70 mt-0.5 text-center">Biometrics</p>
         </div>
@@ -687,7 +715,7 @@ const DataDashboard = () => {
                     <div className="relative">
                       <div className="w-16 h-16 rounded-full overflow-hidden bg-background shadow-sm border-2 border-emerald-400 transition-all group-hover:scale-105 flex items-center justify-center">
                         {connection.connection_type === "health_connect" && (
-                          <Activity className="w-8 h-8 text-green-600" />
+                          <img src={googleHealthLogo} alt="Google Health" className="w-8 h-8 object-contain" />
                         )}
                         {connection.connection_type === "apple_health" && (
                           <img

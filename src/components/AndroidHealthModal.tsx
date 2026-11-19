@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Activity, Heart, Footprints, Moon, Zap, ExternalLink } from "lucide-react";
 import { useNativeHealth } from "@/hooks/useNativeHealth";
+import { isIOS } from "@/services/platform";
+import googleHealthLogoAsset from "@/assets/google-health-logo.png.asset.json";
 import { generateACAHash } from "@/utils/acaGenerator";
 import { supabase as typedSupabase } from "@/integrations/supabase/client";
 const supabase: any = typedSupabase;
@@ -52,6 +54,10 @@ const AndroidHealthModal = ({
       setErrorMsg("Please log in.");
       return;
     }
+    if (isIOS()) {
+      setErrorMsg("Google Health on iPhone needs the native Google Health bridge in the Life iOS app, which isn't available yet.");
+      return;
+    }
     if (!isAvailable) {
       setErrorMsg("Health Connect isn't available on this device. Install or update Health Connect from the Play Store, then reopen Life.");
       return;
@@ -62,7 +68,7 @@ const AndroidHealthModal = ({
   }, [userId, isAvailable, requestPermissions]);
 
   const handleSync = useCallback(async () => {
-    if (!userId) return;
+    if (!userId || isIOS()) return;
     setErrorMsg(null);
     setStatus("syncing");
     try {
@@ -123,7 +129,7 @@ const AndroidHealthModal = ({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
-            <Activity className="w-6 h-6 text-green-600" />
+            <img src={googleHealthLogoAsset.url} alt="Google Health" className="w-6 h-6 object-contain" />
             <span>{existingConnection ? "Health Connect" : "Connect Health Connect"}</span>
           </DialogTitle>
         </DialogHeader>
@@ -157,7 +163,7 @@ const AndroidHealthModal = ({
                   <span>Sleep</span>
                 </div>
               </div>
-              <Button onClick={handleRequest} className="w-full" disabled={!userId || !isAvailable}>
+              <Button onClick={handleRequest} className="w-full" disabled={!userId || (!isIOS() && !isAvailable)}>
                 <ExternalLink className="w-4 h-4 mr-2" />
                 Open Health Connect Permissions
               </Button>
