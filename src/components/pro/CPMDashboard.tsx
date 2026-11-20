@@ -221,25 +221,34 @@ const CPMDashboard = ({ isMasked = false }: { isMasked?: boolean }) => {
         return null;
       }
 
-      const { data: health } = await supabase
+      const { data: rowsRaw, error: healthErr } = await supabase
         .from("staged_health_data" as any)
         .select("*")
         .eq("user_id", uid)
-        .order("recorded_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (isMounted && health) {
-        const hData = health as unknown as StagedHealthData;
+        .order("created_at", { ascending: false })
+        .limit(300);
+      if (healthErr) console.error("[CPM][BIOMETRICS][FAIL]", healthErr.message);
+      const rows = (rowsRaw as any[]) || [];
+      const pick = (key: string): number => {
+        for (const r of rows) {
+          const v = r?.[key];
+          if (typeof v === "number" && !Number.isNaN(v)) return v;
+        }
+        return 0;
+      };
+      if (isMounted && rows.length > 0) {
+        const hrv = pick("heart_rate_variability_ms");
+        const hr = pick("heart_rate");
         setMetrics({
-          hr: hData.heart_rate || 0,
-          hrv: hData.heart_rate_variability_ms || 0,
-          resp: hData.respiratory_rate || 0,
-          noise: hData.environmental_audio_exposure_db || 0,
-          asymmetry: hData.walking_asymmetry_percentage || 0,
-          focusScore: Math.round((hData.data_quality_score || 0) * 100),
-          stressIndex: hData.heart_rate_variability_ms ? Number((100 / hData.heart_rate_variability_ms).toFixed(2)) : 0,
-          recovery: Math.round(hData.effort_score || 0),
-          status: hData.heart_rate > 0 ? "ARMED" : "CALIBRATING",
+          hr,
+          hrv,
+          resp: pick("respiratory_rate"),
+          noise: pick("environmental_audio_exposure_db"),
+          asymmetry: pick("walking_asymmetry_percentage"),
+          focusScore: Math.round(pick("data_quality_score") * 100),
+          stressIndex: hrv ? Number((100 / hrv).toFixed(2)) : 0,
+          recovery: Math.round(pick("effort_score")),
+          status: hr > 0 ? "ARMED" : "CALIBRATING",
         });
       }
       setLoading(false);

@@ -249,13 +249,28 @@ const PureAlphaDashboard = ({ isMasked = false }: PureAlphaDashboardProps) => {
         const { data: healthRaw } = await supabase
           .from("staged_health_data" as any)
           .select("*")
+          .eq("user_id", userData?.user?.id ?? "")
           .order("created_at", { ascending: false })
-          .limit(7);
+          .limit(300);
         
-        const healthLogs = healthRaw as unknown as StagedHealthData[] | null;
+        const allLogs = (healthRaw as unknown as StagedHealthData[] | null) || [];
+        // Latest HRV sample per day (newest first) for the fusion chart.
+        const seenDays = new Set<string>();
+        const healthLogs = allLogs.filter((l: any) => {
+          if (typeof l.heart_rate_variability_ms !== "number") return false;
+          const d = String(l.created_at).slice(0, 10);
+          if (seenDays.has(d)) return false;
+          seenDays.add(d);
+          return true;
+        }).slice(0, 7);
 
-        if (isMounted && healthLogs && healthLogs.length > 0) {
-          const latest = healthLogs[0];
+        if (isMounted && allLogs.length > 0) {
+          const latest: any = {};
+          for (const row of allLogs as any[]) {
+            for (const [k, v] of Object.entries(row)) {
+              if (latest[k] == null && v != null) latest[k] = v;
+            }
+          }
           
           setMetrics({
             hr: latest.heart_rate, hrv: latest.heart_rate_variability_ms, resp: latest.respiratory_rate, 

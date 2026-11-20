@@ -37,7 +37,7 @@ class HealthService {
   }
 
   async quickSync(acaHash?: string): Promise<HealthSyncResult> {
-    const s = new Date(); s.setHours(0,0,0,0);
+    const s = new Date(Date.now() - 48 * 3600 * 1000);
     return this.fetchAndSync(s, new Date(), true, acaHash);
   }
 

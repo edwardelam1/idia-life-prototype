@@ -23,25 +23,32 @@ const BioTetherLink = ({ isMasked = false }: { isMasked?: boolean }) => {
 
     const fetchVitals = async () => {
       // 1. Initial State Fetch
-      const { data: health } = await (supabase
+      const { data: auth } = await supabase.auth.getUser();
+      const uid = auth?.user?.id;
+      if (!uid) return;
+      const { data: rowsRaw } = await (supabase
         .from("staged_health_data" as any)
-        .select("heart_rate, heart_rate_variability_ms")
-        .order("recorded_at", { ascending: false })
-        .limit(1)
-        .maybeSingle() as any);
+        .select("heart_rate, heart_rate_variability_ms, created_at")
+        .eq("user_id", uid)
+        .order("created_at", { ascending: false })
+        .limit(300) as any);
+      const rows = (rowsRaw as any[]) || [];
+      const first = (k: string) => rows.find((r) => typeof r?.[k] === "number")?.[k] ?? null;
+      const health = { heart_rate: first("heart_rate"), heart_rate_variability_ms: first("heart_rate_variability_ms") };
 
       const { data: daily } = await (supabase
         .from("staged_health_data_daily" as any)
         .select("total_sleep_minutes")
+        .eq("user_id", uid)
         .order("sync_date", { ascending: false })
         .limit(1)
         .maybeSingle() as any);
 
       if (health || daily) {
         setVitals({
-          hr: health?.heart_rate ? `${Math.round(health.heart_rate)} bpm` : "72 bpm",
-          hrv: health?.heart_rate_variability_ms ? `${Math.round(health.heart_rate_variability_ms)}ms` : "48ms",
-          sleep: daily?.total_sleep_minutes ? `${(daily.total_sleep_minutes / 60).toFixed(1)}h` : "7.2h",
+          hr: health?.heart_rate ? `${Math.round(health.heart_rate)} bpm` : "—",
+          hrv: health?.heart_rate_variability_ms ? `${Math.round(health.heart_rate_variability_ms)}ms` : "—",
+          sleep: daily?.total_sleep_minutes ? `${(daily.total_sleep_minutes / 60).toFixed(1)}h` : "—",
         });
       }
     };
