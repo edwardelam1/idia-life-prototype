@@ -14548,6 +14548,7 @@ export type Database = {
       is_business_manager: { Args: { _business_id: string }; Returns: boolean }
       is_business_member: { Args: { _business_id: string }; Returns: boolean }
       is_csuite: { Args: { _user_id: string }; Returns: boolean }
+      is_life_member: { Args: { _uid: string }; Returns: boolean }
       is_org_admin: { Args: { _business_id: string }; Returns: boolean }
       is_service_operator: { Args: { _user_id: string }; Returns: boolean }
       is_vulture_tenant: { Args: { _user_id: string }; Returns: boolean }
