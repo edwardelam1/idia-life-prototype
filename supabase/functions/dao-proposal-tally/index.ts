@@ -1,3 +1,4 @@
+import { getServiceKey, isServiceRequest, serviceClientOptions } from "../_shared/serviceKey.ts";
 // dao-proposal-tally — off-chain quorum + simple-majority tally.
 // Reads dao_proposals where status='active' and (end_date is null OR end_date <= now()),
 // tallies dao_votes, and advances lifecycle_phase to 'passed' or 'failed'.
@@ -12,11 +13,15 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (!isServiceRequest(req, getServiceKey())) return new Response(JSON.stringify({ error: "Unauthorized" }), {
+    status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
 
   try {
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      getServiceKey(),
+      serviceClientOptions(getServiceKey()),
     );
 
     const nowIso = new Date().toISOString();

@@ -1,5 +1,8 @@
 # Project architecture rules
 
+- Share sale-based receipt IDs and complete ACA resolution across receipt processing; delegate wallet recovery to the canonical buyer-only minter so retries cannot create contributor receipts or duplicate sale tokens.
+- Prefer IDIA_SECRET_KEY over SUPABASE_SERVICE_ROLE_KEY in receipt and DAO automation; accept service calls through apikey so new-format keys do not require legacy JWT headers.
+
 - Mount protected routes and consent only after `MfaEntryGate` verifies the current account; keep returning-session content hidden and spotlight suspended under `SessionSentinel`, with security layers above consent and onboarding, so verification cannot be visually bypassed. Biometric timeouts remain locked and MFA fallback is manual.
 
 - Keep the Life map's handcrafted vector terrain, shared road/node coordinate system, and presentation in `LifeChallengeMap`; keep completion queries in `useLifeChallengeProgress`, existing action dialogs in `LifeScreen`, and cross-tab navigation in `MainApp`. This guarantees seamless future extensions without bitmap replacement or duplicated workflows.

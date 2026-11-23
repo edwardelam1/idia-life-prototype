@@ -83,3 +83,18 @@ verify_jwt = false
 
 [functions.push-dispatch]
 verify_jwt = false
+
+[functions.mint-liability-receipt]
+verify_jwt = false
+
+[functions.pending-wallet-recovery]
+verify_jwt = false
+
+[functions.dao-proposal-tally]
+verify_jwt = false
+
+[functions.dao-timelock-sweep]
+verify_jwt = false
+
+[functions.dao-hat-eligibility]
+verify_jwt = false

@@ -1,11 +1,12 @@
+import { getServiceKey, isServiceRequest, serviceClientOptions } from "../_shared/serviceKey.ts";
 // Sweeps dao_pending_actions whose timelock has expired and veto_count < veto_threshold.
 // Marks them 'executed' and enrols survivors into the Execution Tracker.
 // Intended to be invoked by pg_cron every minute.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 async function enrollExecutionTask(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient<any>,
   actionId: string,
 ) {
   try {
@@ -53,10 +54,14 @@ async function enrollExecutionTask(
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (!isServiceRequest(req, getServiceKey())) return new Response(JSON.stringify({ error: "Unauthorized" }), {
+    status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    getServiceKey(),
+    serviceClientOptions(getServiceKey()),
   );
 
   try {

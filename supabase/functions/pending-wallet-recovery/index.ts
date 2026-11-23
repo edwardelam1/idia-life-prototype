@@ -41,12 +41,12 @@ import {
   createPublicClient,
   http,
   parseUnits,
-  keccak256,
-  toBytes,
 } from "https://esm.sh/viem@2.9.20";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("IDIA_SECRET_KEY") ?? "";
+import { getServiceKey, isServiceRequest, serviceClientOptions } from "../_shared/serviceKey.ts";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_KEY = getServiceKey();
 const RELAYER_KEY = Deno.env.get("RELAYER_PRIVATE_KEY")!;
 const RECEIPT_CONTRACT = Deno.env.get("LIABILITY_RECEIPT_ADDRESS") || "";
 const RPC_URL = Deno.env.get("ALCHEMY_BASE_RPC_URL") || Deno.env.get("BASE_RPC_URL") || "https://mainnet.base.org";
@@ -65,37 +65,20 @@ const USDC_ABI = [
   },
 ] as const;
 
-const RECEIPT_ABI = [
-  {
-    name: "mintReceipt",
-    type: "function",
-    stateMutability: "nonpayable",
-    inputs: [
-      { name: "dataBuyer", type: "address" },
-      { name: "acaHashes", type: "bytes32[]" },
-      { name: "purchaseAmount", type: "uint256" },
-      { name: "synapseReceiptId", type: "bytes32" },
-      { name: "dataBundleRef", type: "string" },
-    ],
-    outputs: [{ name: "tokenId", type: "uint256" }],
-  },
-] as const;
-
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-function toBytes32(value: string): `0x${string}` {
-  if (value.startsWith("0x") && value.length === 66) return value as `0x${string}`;
-  return keccak256(toBytes(value));
-}
-
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  if (!isServiceRequest(req, SUPABASE_KEY)) return new Response(JSON.stringify({ error: "Unauthorized" }), {
+    status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
   try {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, serviceClientOptions(SUPABASE_KEY));
     const formattedKey = RELAYER_KEY.trim().startsWith("0x") ? RELAYER_KEY.trim() : `0x${RELAYER_KEY.trim()}`;
     const account = privateKeyToAccount(formattedKey as `0x${string}`);
     const publicClient = createPublicClient({ chain: base, transport: http(RPC_URL) });
@@ -169,70 +152,15 @@ serve(async (req: Request) => {
     // PART 2: Recover pending NFT mints
     // ═══════════════════════════════════════════════════════
 
+    // Never recover historical contributor-based receipts. The canonical minter
+    // reads settled sales, resolves buyers, and enforces one sale ID on-chain.
     if (RECEIPT_CONTRACT) {
-      const { data: pendingMints } = await supabase
-        .from("pending_nft_mints")
-        .select("id, egress_id, owner_guid, aca_hashes, buyer_id, liability_token_hash, bundle_ref")
-        .eq("status", "pending_wallet")
-        .limit(20);
-
-      if (pendingMints && pendingMints.length > 0) {
-        console.info(`[recovery] Found ${pendingMints.length} pending NFT mints`);
-
-        for (const mint of pendingMints) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("wallet_address")
-            .eq("platform_guid", mint.owner_guid)
-            .single();
-
-          if (!profile?.wallet_address) continue;
-
-          console.info(`[recovery] Owner ${mint.owner_guid} now has wallet — minting receipt`);
-
-          try {
-            const acaBytes32 = (mint.aca_hashes || []).map(toBytes32);
-            const receiptId = keccak256(toBytes(`${mint.liability_token_hash}|${mint.owner_guid}`));
-
-            const hash = await walletClient.writeContract({
-              address: RECEIPT_CONTRACT as `0x${string}`,
-              abi: RECEIPT_ABI,
-              functionName: "mintReceipt",
-              args: [
-                profile.wallet_address as `0x${string}`,
-                acaBytes32,
-                BigInt(0),
-                receiptId,
-                mint.bundle_ref || "recovered",
-              ],
-            });
-
-            const receipt = await publicClient.waitForTransactionReceipt({ hash, confirmations: 1 });
-
-            if (receipt.status === "success") {
-              await supabase
-                .from("pending_nft_mints")
-                .update({
-                  status: "minted",
-                  tx_hash: hash,
-                  minted_at: new Date().toISOString(),
-                })
-                .eq("id", mint.id);
-
-              nftsRecovered++;
-              console.info(`[recovery] NFT minted: ${hash}`);
-            }
-
-            await new Promise((r) => setTimeout(r, 2000));
-          } catch (err: any) {
-            if (err.message?.includes("Receipt already minted")) {
-              await supabase.from("pending_nft_mints").update({ status: "already_minted" }).eq("id", mint.id);
-            } else {
-              console.error(`[recovery] Mint failed for ${mint.owner_guid}: ${err.message}`);
-            }
-          }
-        }
-      }
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/mint-liability-receipt`, {
+        method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: "{}",
+      });
+      if (!response.ok) throw new Error("Buyer receipt recovery unavailable");
+      const result = await response.json();
+      nftsRecovered = Number(result.minted || 0);
     }
 
     const result = { usdcRecovered, nftsRecovered };

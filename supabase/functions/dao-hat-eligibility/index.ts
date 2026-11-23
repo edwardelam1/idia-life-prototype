@@ -1,3 +1,4 @@
+import { getServiceKey, isServiceRequest, serviceClientOptions } from "../_shared/serviceKey.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.2";
 
@@ -16,17 +17,17 @@ serve(async (req) => {
 
     // ── AUTH GATE: service-role OR Tophat/Security Council holder ──────────
     const authHeader = req.headers.get("Authorization") || "";
-    if (!authHeader.startsWith("Bearer ")) {
+    const serviceKey = getServiceKey();
+    const isServiceCall = isServiceRequest(req, serviceKey);
+    if (!isServiceCall && !authHeader.startsWith("Bearer ")) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
     const token = authHeader.replace("Bearer ", "");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const isServiceCall = token === serviceKey;
 
-    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey);
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey, serviceClientOptions(serviceKey));
 
     if (!isServiceCall) {
       const supabaseAuth = createClient(

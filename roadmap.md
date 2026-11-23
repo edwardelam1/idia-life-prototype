@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Make settled-sale receipts buyer-only with every ACA hash; update receipt/recovery and three DAO automation functions for current secret-key names; 12 tests and five function checks passed; all five deployed and reject unauthorized calls. Scheduled jobs and governance timing unchanged.
+- [ ] Verify an authorized scheduled mint and buyer ownership on-chain — existing scheduler still carries the legacy key described in the uploaded report; scheduler changes were not requested.
+
 - [x] Align visible app names, connection labels, ledger wording, authenticator setup name, and Android display names with Life by IDIA, IDIA Liability Shield, and IDIA Key; retain internal identifiers and consent behavior.
 
 - [x] Block spotlight and protected content until identity verification completes; security screens above consent, manual retry/MFA preserved, silent biometric timeout remains locked. Eleven ordering/consent tests passed; isolated gate check and desktop/mobile public rendering passed.
