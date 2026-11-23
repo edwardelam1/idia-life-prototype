@@ -1,6 +1,18 @@
 import { assertEquals, assertNotEquals, assertRejects, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { resolveBuyer, saleHashes, saleReceiptId } from "../_shared/liabilityReceipt.ts";
 import { getServiceKey, isServiceRequest, serviceClientOptions } from "../_shared/serviceKey.ts";
+import { validateQueueRequest } from "./request.ts";
+
+Deno.test("existing scheduler metadata is accepted but cannot control mint arguments", () => {
+  assertEquals(validateQueueRequest('{"source":"cron","limit":10,"recipient":"ignored"}'), undefined);
+  assertEquals(validateQueueRequest("{}"), undefined);
+});
+Deno.test("queue callback rejects non-object and malformed requests", () => {
+  for (const body of ["null", "[]", "false", "invalid-json"]) assertThrows(() => validateQueueRequest(body));
+});
+Deno.test("queue callback bounds request size", () => {
+  assertThrows(() => validateQueueRequest(JSON.stringify({ metadata: "x".repeat(8192) })), Error, "Request too large");
+});
 
 const buyerId = "00000000-0000-4000-8000-000000000001";
 const clientId = "00000000-0000-4000-8000-000000000002";

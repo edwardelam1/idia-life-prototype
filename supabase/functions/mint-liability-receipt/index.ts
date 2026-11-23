@@ -7,6 +7,7 @@ import { base } from "https://esm.sh/viem@2.9.20/chains";
 import { createWalletClient, createPublicClient, http, isAddress } from "https://esm.sh/viem@2.9.20";
 import { getServiceKey, isServiceRequest, serviceClientOptions } from "../_shared/serviceKey.ts";
 import { UUID, resolveBuyer, saleHashes, saleReceiptId } from "../_shared/liabilityReceipt.ts";
+import { validateQueueRequest } from "./request.ts";
 
 const RECEIPT_ABI = [{
   name: "mintReceipt", type: "function", stateMutability: "nonpayable",
@@ -28,11 +29,8 @@ serve(async (req) => {
   // Only a bounded queue sweep; callers cannot choose recipients or alter sale data.
   const body = await req.text();
   try {
-    const input = body ? JSON.parse(body) : {};
-    if (!input || Array.isArray(input) || typeof input !== "object" || Object.keys(input).length) {
-      return reply({ error: "Expected an empty object" }, 400);
-    }
-  } catch { return reply({ error: "Invalid JSON" }, 400); }
+    validateQueueRequest(body);
+  } catch { return reply({ error: "Expected a bounded JSON object" }, 400); }
   console.info("[BEGIN: LiabilityReceipt]");
   try {
     const url = Deno.env.get("SUPABASE_URL");
