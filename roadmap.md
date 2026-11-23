@@ -1,7 +1,9 @@
 # Roadmap
 
+- [ ] Update only scheduled jobs 69–72, matching IDs and names, to resolve the current key into apikey; preserve schedules, apply a guarded migration, and verify saved commands and subsequent runs.
+
 - [x] Make settled-sale receipts buyer-only with every ACA hash; update receipt/recovery and three DAO automation functions for current secret-key names; 12 tests and five function checks passed; all five deployed and reject unauthorized calls. Scheduled jobs and governance timing unchanged.
-- [ ] Verify an authorized scheduled mint and buyer ownership on-chain — existing scheduler still carries the legacy key described in the uploaded report; scheduler changes were not requested.
+- [ ] Verify an authorized scheduled mint and buyer ownership on-chain after the requested scheduler header repair.
 
 - [x] Align visible app names, connection labels, ledger wording, authenticator setup name, and Android display names with Life by IDIA, IDIA Liability Shield, and IDIA Key; retain internal identifiers and consent behavior.
 
