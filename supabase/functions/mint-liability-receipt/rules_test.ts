@@ -86,3 +86,19 @@ Deno.test("opaque service key is sent only in apikey, not bearer header", async 
     assertEquals(observed.get("apikey"), "sb_secret_test_fixture");
   } finally { globalThis.fetch = original; }
 });
+import { encodeAbiParameters, pad, toHex, keccak256, toBytes } from "https://esm.sh/viem@2.9.20";
+import { tokenIdFromLogs } from "./logs.ts";
+const C = "0x1111111111111111111111111111111111111111";
+const RID = saleReceiptId("00000000-0000-4000-8000-000000000001");
+const buyerTopic = pad("0x2222222222222222222222222222222222222222");
+const minted = (id: bigint, rid = RID) => ({ address: C, data: encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }, { type: "uint256" }], [3n, 0n, 1n]),
+  topics: [keccak256(toBytes("ReceiptMinted(uint256,address,bytes32,uint256,uint256,uint256)")), pad(toHex(id)), buyerTopic, rid] as `0x${string}`[] });
+const transfer = (id: bigint, from = pad("0x00")) => ({ address: C, data: "0x" as `0x${string}`,
+  topics: [keccak256(toBytes("Transfer(address,address,uint256)")), from, buyerTopic, pad(toHex(id))] as `0x${string}`[] });
+Deno.test("token ID comes from ReceiptMinted for this sale", () => {
+  assertEquals(tokenIdFromLogs([transfer(9n), minted(331n)], C, RID), 331n);
+});
+Deno.test("falls back to mint Transfer from zero address; ignores other contracts", () => {
+  assertEquals(tokenIdFromLogs([{ ...minted(5n), address: "0x3333333333333333333333333333333333333333" }, transfer(332n)], C, RID), 332n);
+  assertEquals(tokenIdFromLogs([transfer(7n, buyerTopic)], C, RID), null);
+});

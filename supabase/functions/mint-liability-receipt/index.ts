@@ -8,15 +8,9 @@ import { createWalletClient, createPublicClient, http, isAddress } from "https:/
 import { getServiceKey, isServiceRequest, serviceClientOptions } from "../_shared/serviceKey.ts";
 import { UUID, resolveBuyer, saleHashes, saleReceiptId } from "../_shared/liabilityReceipt.ts";
 import { validateQueueRequest } from "./request.ts";
+import { MintLog, RECEIPT_ABI, tokenIdFromLogs } from "./logs.ts";
 
-const RECEIPT_ABI = [{
-  name: "mintReceipt", type: "function", stateMutability: "nonpayable",
-  inputs: [
-    { name: "dataBuyer", type: "address" }, { name: "acaHashes", type: "bytes32[]" },
-    { name: "purchaseAmount", type: "uint256" }, { name: "synapseReceiptId", type: "bytes32" },
-    { name: "dataBundleRef", type: "string" },
-  ], outputs: [{ name: "tokenId", type: "uint256" }],
-}] as const;
+
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
@@ -49,9 +43,20 @@ serve(async (req) => {
       .order("settled_at", { ascending: true }).limit(10);
     if (error) throw new Error("sale_query_failed");
     let minted = 0, skipped = 0, failed = 0;
-    const save = async (id: string, done: boolean, note: string) => {
-      const { error } = await db.from("egress_logs").update({ nft_minted: done, nft_mint_note: note }).eq("id", id);
+    const save = async (id: string, done: boolean, note: string, mint?: { tokenId: bigint | null; txHash: string | null }) => {
+      const patch: Record<string, unknown> = { nft_minted: done, nft_mint_note: note };
+      if (mint) {
+        patch.on_chain_status = "MINTED";
+        if (mint.tokenId !== null) patch.nft_token_id = mint.tokenId.toString();
+        if (mint.txHash) patch.nft_mint_tx_hash = mint.txHash;
+      }
+      const { error } = await db.from("egress_logs").update(patch).eq("id", id);
       if (error) throw new Error("receipt_status_write_failed");
+    };
+    const lookup = async (receiptId: `0x${string}`): Promise<bigint | null> => {
+      try {
+        return await chain.readContract({ address: contract as `0x${string}`, abi: RECEIPT_ABI, functionName: "getReceiptBySynapseId", args: [receiptId] }) as bigint;
+      } catch { return null; }
     };
     for (const sale of sales || []) {
       try {
@@ -84,12 +89,14 @@ serve(async (req) => {
           });
           const receipt = await chain.waitForTransactionReceipt({ hash, confirmations: 1 });
           if (receipt.status !== "success") throw new Error("receipt_reverted");
-          await save(sale.id, true, `buyer_minted:${hash}`);
+          const tokenId = tokenIdFromLogs(receipt.logs as MintLog[], contract, receiptId) ?? await lookup(receiptId);
+          if (tokenId === null) console.error("[LiabilityReceipt] Token ID unresolved", sale.id);
+          await save(sale.id, true, `buyer_minted:${hash}`, { tokenId, txHash: hash });
           minted++;
         } catch (error) {
           // The contract enforces this same sale ID even after timeout or failed write-back.
           if (error instanceof Error && error.message.includes("Receipt already minted for this Synapse ID")) {
-            await save(sale.id, true, "buyer_already_minted");
+            await save(sale.id, true, "buyer_already_minted", { tokenId: await lookup(receiptId), txHash: null });
             skipped++;
           } else throw error;
         }
