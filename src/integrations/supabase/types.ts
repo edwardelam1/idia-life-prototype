@@ -13980,6 +13980,7 @@ export type Database = {
       }
       auto_promote_pending_veto: { Args: never; Returns: number }
       bundle_measurement_label: { Args: { value: string }; Returns: string }
+      burn_vote_idia: { Args: never; Returns: undefined }
       business_wallet_balance: {
         Args: { _business_id: string; _pay_center_id: string }
         Returns: number

@@ -935,10 +935,7 @@ export const ProposalCard: React.FC<{
 
       // Burn 1 IDIA from wallet for standard votes only
       if (!tophatOverride) {
-        const { error: burnError } = await (supabase as any).rpc("increment_wallet_balance", {
-          target_user_id: user.id,
-          amount: -1,
-        });
+        const { error: burnError } = await (supabase as any).rpc("burn_vote_idia");
         if (burnError) console.warn("[VOTE_CAST] BURN_WARNING", burnError.message);
       }
 
