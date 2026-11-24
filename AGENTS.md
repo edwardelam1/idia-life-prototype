@@ -1,5 +1,7 @@
 # Project architecture rules
 
+- Record chain-confirmed votes through `recordGovernanceVote` with zero expenditure and no wallet mutation; this isolates ledger mirroring from balance-changing operations.
+
 - Share sale-based receipt IDs and complete ACA resolution across receipt processing; delegate wallet recovery to the canonical buyer-only minter so retries cannot create contributor receipts or duplicate sale tokens.
 - Prefer IDIA_SECRET_KEY over SUPABASE_SERVICE_ROLE_KEY in receipt and DAO automation; accept service calls through apikey so new-format keys do not require legacy JWT headers.
 - Accept bounded scheduler JSON metadata in the receipt callback but ignore it when selecting sales and constructing mints; existing callers remain compatible without giving them control over recipients.

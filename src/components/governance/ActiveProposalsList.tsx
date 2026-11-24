@@ -12,6 +12,7 @@ import { stage } from "@/lib/stageLogger";
 import { governanceService, type ProposalOnChain } from "@/services/governanceService";
 import { relayCastVoteBySig } from "@/services/governanceRelay";
 import ActivateVotingPowerCard from "./ActivateVotingPowerCard";
+import { recordGovernanceVote } from "./recordGovernanceVote";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ethers } from "ethers";
@@ -607,8 +608,8 @@ export const ProposalCard: React.FC<{
       return;
     }
 
-    // Standard votes still require activated voting power + IDIA balance.
-    // Override bypasses both — the Treasury wallet supplies the weight.
+    // Standard votes require activated voting power, not a spendable balance.
+    // Override uses the Treasury wallet's voting weight.
     if (!tophatOverride) {
       if (!votingPower || numericVotingPower < 1) {
         toast({
@@ -617,15 +618,6 @@ export const ProposalCard: React.FC<{
           variant: "destructive",
         });
         s.fail("insufficient_voting_power");
-        return;
-      }
-      if (balance < 1) {
-        toast({
-          title: "Insufficient IDIA",
-          description: "1 IDIA is required to cast a sovereign vote.",
-          variant: "destructive",
-        });
-        s.fail("insufficient_balance");
         return;
       }
       // Governor uses 100% of snapshot balance automatically — no client-side weight validation.
@@ -864,7 +856,7 @@ export const ProposalCard: React.FC<{
       console.log("[GOV_VOTE][RELAY_BROADCAST][SUCCESS]", { tx_hash: (relayData as any)?.tx_hash });
 
       // ── AUTHORITATIVE CHAIN-TRUTH GATE (must pass BEFORE any mirror) ──
-      // Hard gate: refuse to mirror, burn, or flip UI state until Base RPC
+      // Hard gate: refuse to mirror or flip UI state until Base RPC
       // reports a tally transition vs. the pre-vote snapshot. No off-chain
       // fallback exists. If the chain doesn't move, the vote did not happen.
       console.log(`[GOV_VOTE][CHAIN_REFRESH][START] polling for on-chain settlement`);
@@ -895,7 +887,7 @@ export const ProposalCard: React.FC<{
           variant: "destructive",
         });
         s.fail("chain_no_transition");
-        return; // NO dao_votes insert, NO burn, NO state flip
+        return; // NO dao_votes insert, NO state flip
       }
       setChain(confirmed);
       console.log(
@@ -912,11 +904,10 @@ export const ProposalCard: React.FC<{
         vote_weight: chosenWeight,
         snapshot_voting_power: snapshotPower,
         snapshot_block: initialTally.snapshotBlock ?? null,
-        credits_spent: tophatOverride ? 0 : 1,
         aca_hash_key: hash,
         aca_payload: payload,
       };
-      const { error: voteError } = await (supabase as any).from("dao_votes").insert(voteRow);
+      const { error: voteError } = await recordGovernanceVote(supabase as any, voteRow);
       if (voteError) {
         if (voteError.code === "23505") {
           console.log(`[GOV_VOTE][DB_INSERT][END:DUPLICATE] mirror already present`);
@@ -932,12 +923,6 @@ export const ProposalCard: React.FC<{
         console.log(`[GOV_VOTE][DB_INSERT][END:OK] vote ledger row synchronized`);
       }
       setLedgerNonce((n) => n + 1);
-
-      // Burn 1 IDIA from wallet for standard votes only
-      if (!tophatOverride) {
-        const { error: burnError } = await (supabase as any).rpc("burn_vote_idia");
-        if (burnError) console.warn("[VOTE_CAST] BURN_WARNING", burnError.message);
-      }
 
       const appliedWeight = tophatOverride
         ? numericVotingPower
