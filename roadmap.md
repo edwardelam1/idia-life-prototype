@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Defer password-login welcome until visible MainApp after verification, consent, and onboarding; clear on sign-out and prevent duplicate/account-mismatched notifications.
+- [ ] Verify password login → MFA → consent → one welcome on a real signed-in account — user-managed authentication prevents obtaining a session here.
+
 - [x] Remove vote-related IDIA deductions and spendable-balance gate; retire the live vote-burn function, default vote expenditure to zero, and pass the zero-expenditure recording test. Database removal and clean build verified.
 - [ ] Verify an actual signed-in vote with unchanged wallet balance — user-managed Supabase prevents obtaining a test session here.
 

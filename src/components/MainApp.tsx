@@ -19,6 +19,7 @@ import RoyaltyInfoModal from "./RoyaltyInfoModal";
 
 import { IDIA_PAY_RELEASE_DATE } from "@/config/release";
 import { useIdentityViewport } from "./security/IdentityViewport";
+import { usePendingWelcome } from "@/hooks/usePendingWelcome";
 
 const MainApp = () => {
   const identityVerified = useIdentityViewport();
@@ -36,6 +37,7 @@ const MainApp = () => {
   });
 
   const { profile, loading: profileLoading } = useEnhancedProfile();
+  usePendingWelcome(profile?.user_id, identityVerified && !profileLoading && !showWelcome);
   const [isProvisioned, setIsProvisioned] = useState({ wallet: false, fbo: false });
   const [localVaultExists, setLocalVaultExists] = useState<boolean | null>(null);
   const [showSelfDelegateEdu, setShowSelfDelegateEdu] = useState(false);

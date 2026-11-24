@@ -34,6 +34,7 @@ import MfaEntryGate from "@/components/security/MfaEntryGate";
 import MfaPromptHost from "@/components/security/MfaPromptHost";
 import ConsentModalHost from "@/components/ConsentModalHost";
 import { IdentityViewportContext } from "@/components/security/IdentityViewport";
+import { clearPendingWelcome } from "@/lib/pendingWelcome";
 
 /**
  * Session Sentinel — mounted inside the router so it can navigate on logout.
@@ -115,6 +116,7 @@ const App = () => {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       console.log(`[EVENT] Auth State Change: ${_event}`);
+      if (_event === "SIGNED_OUT") clearPendingWelcome();
       setSession(session);
     });
 

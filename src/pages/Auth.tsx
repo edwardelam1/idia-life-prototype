@@ -9,6 +9,7 @@ import { Eye, EyeOff, Mail, Lock, User, KeyRound } from "lucide-react";
 import { runVaultGuard } from "@/lib/vaultGuard";
 import { SecureStoragePlugin } from "capacitor-secure-storage-plugin";
 import polishedLogo from "@/assets/IDIA_Life_Logo_Polished.png";
+import { beginWelcomeLogin, completeWelcomeLogin, clearPendingWelcome } from "@/lib/pendingWelcome";
 
 const AUTH_HISTORY_KEY = "idia_has_auth_history_v1";
 
@@ -103,10 +104,11 @@ const Auth = () => {
 
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        const loginRequest = beginWelcomeLogin();
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) { clearPendingWelcome(); throw error; }
+        if (data.user) completeWelcomeLogin(loginRequest, data.user.id);
         supabase.functions.invoke("send-security-alert", { body: { event: "new_login" } }).catch(() => {});
-        toast({ title: "Welcome back!", description: "You've been signed in successfully." });
       } else {
         const { data, error } = await supabase.auth.signUp({
           email,

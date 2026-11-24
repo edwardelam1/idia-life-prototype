@@ -1,5 +1,7 @@
 # Project architecture rules
 
+- Queue password-login welcomes as account-scoped presentation state and consume once in visible MainApp after identity, consent, and onboarding; clear on sign-out so success notifications cannot appear over entry gates.
+
 - Record chain-confirmed votes through `recordGovernanceVote` with zero expenditure and no wallet mutation; this isolates ledger mirroring from balance-changing operations.
 
 - Share sale-based receipt IDs and complete ACA resolution across receipt processing; delegate wallet recovery to the canonical buyer-only minter so retries cannot create contributor receipts or duplicate sale tokens.
