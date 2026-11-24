@@ -725,8 +725,8 @@ const EnhancedWalletDashboard: React.FC = () => {
           .eq("user_id", stableUserId)
           .order("created_at", { ascending: false })
           .limit(30),
-        // Gas credits only — same calculation as the Hub (excludes royalty payouts).
-        supabase.rpc("get_hub_balance", { uid: stableUserId }),
+        // Same calculation as the Hub: settled/completed ledger credits.
+        supabase.rpc("get_synapse_balance", { uid: stableUserId }),
         supabase
           .from("lidd_extraction_events")
           .select("*")
@@ -847,7 +847,7 @@ const EnhancedWalletDashboard: React.FC = () => {
       );
 
       if (synapseTotalResult.error) {
-        console.error("[FETCH_LEDGERS] get_hub_balance failed:", synapseTotalResult.error.message);
+        console.error("[FETCH_LEDGERS] get_synapse_balance failed:", synapseTotalResult.error.message);
       } else {
         setSynapseCredits(Number(synapseTotalResult.data ?? 0));
       }
