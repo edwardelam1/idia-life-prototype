@@ -725,7 +725,8 @@ const EnhancedWalletDashboard: React.FC = () => {
           .eq("user_id", stableUserId)
           .order("created_at", { ascending: false })
           .limit(30),
-        supabase.from("synapse_credit_ledger").select("amount").eq("user_id", stableUserId),
+        // Gas credits only — same calculation as the Hub (excludes royalty payouts).
+        supabase.rpc("get_hub_balance", { uid: stableUserId }),
         supabase
           .from("lidd_extraction_events")
           .select("*")
@@ -845,11 +846,11 @@ const EnhancedWalletDashboard: React.FC = () => {
         }),
       );
 
-      const runningTotal = (synapseTotalResult.data || []).reduce(
-        (acc: number, r: any) => acc + Number(r.amount ?? 0),
-        0,
-      );
-      setSynapseCredits(runningTotal);
+      if (synapseTotalResult.error) {
+        console.error("[FETCH_LEDGERS] get_hub_balance failed:", synapseTotalResult.error.message);
+      } else {
+        setSynapseCredits(Number(synapseTotalResult.data ?? 0));
+      }
 
       // Pending consent requests live in the same history list — they are the
       // same ledger events, awaiting a signature.
