@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Remove all vote-related IDIA deductions, retire the live vote-burn function, and verify zero-expenditure vote recording.
+
 - [x] Update only scheduled jobs 69–72, matching IDs and names, to resolve the current key into apikey; guarded migration applied and all four saved commands verified with schedules unchanged.
 - [x] Repair receipt callback compatibility with unchanged scheduler metadata; 15 tests passed and deployed. The real 20:10 run cleared all nine pending sales; Base tokens 322–330 each belong to the expected buyer and include the complete sale ACA count.
 
