@@ -10,7 +10,7 @@ interface InfiniteCarouselProps {
   autoScroll?: boolean;
 }
 
-const AUTO_SCROLL_PX_PER_SECOND = 18;
+const AUTO_SCROLL_PX_PER_SECOND = 36;
 
 export function InfiniteCarousel({ repeat = true, autoScroll = true, ...props }: InfiniteCarouselProps) {
   return repeat ? <RepeatingCarousel {...props} /> : <SingleCopyCarousel {...props} autoScroll={autoScroll} />;
