@@ -4,22 +4,11 @@ interface InfiniteCarouselProps {
   children: ReactNode;
   direction: "left" | "right";
   ariaLabel: string;
-  /**
-   * When true (default) the row keeps rotating in a seamless loop.
-   * When false the row sits still until the user scrolls or drags it.
-   */
-  autoScroll?: boolean;
 }
 
 const AUTO_SCROLL_PX_PER_SECOND = 18;
-const LOOP_COPIES = 3;
 
-export function InfiniteCarousel({
-  children,
-  direction,
-  ariaLabel,
-  autoScroll = true,
-}: InfiniteCarouselProps) {
+export function InfiniteCarousel({ children, direction, ariaLabel }: InfiniteCarouselProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const segmentRef = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(false);
@@ -28,11 +17,12 @@ export function InfiniteCarousel({
   const pointerTypeRef = useRef("");
   const pointerStartRef = useRef({ x: 0, scrollLeft: 0 });
   const items = Children.toArray(children);
-  const copies = autoScroll ? LOOP_COPIES : 1;
-  const visibleCopy = copies > 1 ? 1 : 0;
+  const repetitions = Math.max(1, Math.ceil(8 / Math.max(items.length, 1)));
+  const repeatedItems = Array.from({ length: repetitions }, (_, repetitionIndex) =>
+    items.map((item, itemIndex) => ({ item, key: `${repetitionIndex}-${itemIndex}` })),
+  ).flat();
 
   useEffect(() => {
-    if (!autoScroll) return;
     const viewport = viewportRef.current;
     const segment = segmentRef.current;
     if (!viewport || !segment || items.length === 0) return;
@@ -46,10 +36,9 @@ export function InfiniteCarousel({
     const observer = new ResizeObserver(centerOnMiddleCopy);
     observer.observe(segment);
     return () => observer.disconnect();
-  }, [autoScroll, items.length]);
+  }, [items.length]);
 
   useEffect(() => {
-    if (!autoScroll) return;
     const viewport = viewportRef.current;
     const segment = segmentRef.current;
     if (!viewport || !segment || items.length === 0) return;
@@ -78,7 +67,7 @@ export function InfiniteCarousel({
 
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [autoScroll, direction, items.length]);
+  }, [direction, items.length]);
 
   const setPaused = (paused: boolean) => {
     pausedRef.current = paused;
@@ -134,15 +123,15 @@ export function InfiniteCarousel({
       }}
     >
       <div className="flex w-max">
-        {Array.from({ length: copies }, (_, copyIndex) => (
+        {[0, 1, 2].map((copyIndex) => (
           <div
             key={copyIndex}
             ref={copyIndex === 0 ? segmentRef : undefined}
-            aria-hidden={copyIndex === visibleCopy ? undefined : true}
+            aria-hidden={copyIndex === 1 ? undefined : true}
             className="flex shrink-0 items-start gap-6 pr-6"
           >
-            {items.map((item, itemIndex) => (
-              <div key={itemIndex} className="w-24 shrink-0">
+            {repeatedItems.map(({ item, key }) => (
+              <div key={key} className="w-24 shrink-0">
                 {item}
               </div>
             ))}

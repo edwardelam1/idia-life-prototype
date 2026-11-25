@@ -645,7 +645,7 @@ const DataDashboard = () => {
               </button>
             </div>
             {availableSources.length > 0 ? (
-              <InfiniteCarousel direction="left" ariaLabel="Available data sources" autoScroll={false}>
+              <InfiniteCarousel direction="left" ariaLabel="Available data sources">
                 {availableSources.map((source) => (
                   <div key={source.name}>{source.content}</div>
                 ))}
