@@ -4,11 +4,107 @@ interface InfiniteCarouselProps {
   children: ReactNode;
   direction: "left" | "right";
   ariaLabel: string;
+  /** When false, each item appears only once on screen and wraps around after leaving view. */
+  repeat?: boolean;
 }
 
 const AUTO_SCROLL_PX_PER_SECOND = 18;
 
-export function InfiniteCarousel({ children, direction, ariaLabel }: InfiniteCarouselProps) {
+export function InfiniteCarousel({ repeat = true, ...props }: InfiniteCarouselProps) {
+  return repeat ? <RepeatingCarousel {...props} /> : <SingleCopyCarousel {...props} />;
+}
+
+function SingleCopyCarousel({ children, direction, ariaLabel }: Omit<InfiniteCarouselProps, "repeat">) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const offsetRef = useRef(0);
+  const pausedRef = useRef(false);
+  const draggingRef = useRef(false);
+  const suppressClickRef = useRef(false);
+  const pointerStartRef = useRef({ x: 0, offset: 0 });
+  const items = Children.toArray(children);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const strip = stripRef.current;
+    if (!viewport || !strip || items.length === 0) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    let previousTime = performance.now();
+
+    const animate = (time: number) => {
+      const elapsed = Math.min(time - previousTime, 50);
+      previousTime = time;
+      const viewW = viewport.clientWidth;
+      const stripW = strip.offsetWidth;
+      const cycle = viewW + stripW;
+      if (!pausedRef.current && !draggingRef.current && !reducedMotion.matches) {
+        offsetRef.current += (AUTO_SCROLL_PX_PER_SECOND * elapsed) / 1000;
+      }
+      if (cycle > 0) {
+        const pos = ((offsetRef.current % cycle) + cycle) % cycle;
+        const x = direction === "left" ? viewW - pos : pos - stripW;
+        strip.style.transform = `translate3d(${x}px,0,0)`;
+      }
+      frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [direction, items.length]);
+
+  return (
+    <div
+      ref={viewportRef}
+      role="region"
+      aria-label={ariaLabel}
+      tabIndex={0}
+      className="relative w-full overflow-hidden py-1 touch-pan-y cursor-grab focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+      onFocus={() => (pausedRef.current = true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) pausedRef.current = false;
+      }}
+      onPointerDown={(event) => {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        draggingRef.current = true;
+        suppressClickRef.current = false;
+        pointerStartRef.current = { x: event.clientX, offset: offsetRef.current };
+      }}
+      onPointerMove={(event) => {
+        if (!draggingRef.current) return;
+        const distance = event.clientX - pointerStartRef.current.x;
+        if (Math.abs(distance) > 6) {
+          if (!suppressClickRef.current) event.currentTarget.setPointerCapture(event.pointerId);
+          suppressClickRef.current = true;
+        }
+        offsetRef.current = pointerStartRef.current.offset + (direction === "left" ? -distance : distance);
+      }}
+      onPointerUp={(event) => {
+        draggingRef.current = false;
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+      }}
+      onPointerCancel={() => {
+        draggingRef.current = false;
+      }}
+      onClickCapture={(event) => {
+        if (suppressClickRef.current) {
+          event.preventDefault();
+          event.stopPropagation();
+          suppressClickRef.current = false;
+        }
+      }}
+    >
+      <div ref={stripRef} className="flex w-max items-start gap-6 will-change-transform">
+        {items.map((item, index) => (
+          <div key={index} className="w-24 shrink-0">
+            {item}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RepeatingCarousel({ children, direction, ariaLabel }: Omit<InfiniteCarouselProps, "repeat">) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const segmentRef = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(false);
