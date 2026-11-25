@@ -6,15 +6,17 @@ interface InfiniteCarouselProps {
   ariaLabel: string;
   /** When false, each item appears only once on screen and wraps around after leaving view. */
   repeat?: boolean;
+  /** When false, the single-copy row stays still and centered until the user drags it. */
+  autoScroll?: boolean;
 }
 
 const AUTO_SCROLL_PX_PER_SECOND = 18;
 
-export function InfiniteCarousel({ repeat = true, ...props }: InfiniteCarouselProps) {
-  return repeat ? <RepeatingCarousel {...props} /> : <SingleCopyCarousel {...props} />;
+export function InfiniteCarousel({ repeat = true, autoScroll = true, ...props }: InfiniteCarouselProps) {
+  return repeat ? <RepeatingCarousel {...props} /> : <SingleCopyCarousel {...props} autoScroll={autoScroll} />;
 }
 
-function SingleCopyCarousel({ children, direction, ariaLabel }: Omit<InfiniteCarouselProps, "repeat">) {
+function SingleCopyCarousel({ children, direction, ariaLabel, autoScroll = true }: Omit<InfiniteCarouselProps, "repeat">) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(0);
@@ -22,6 +24,7 @@ function SingleCopyCarousel({ children, direction, ariaLabel }: Omit<InfiniteCar
   const draggingRef = useRef(false);
   const suppressClickRef = useRef(false);
   const pointerStartRef = useRef({ x: 0, offset: 0 });
+  const userMovedRef = useRef(false);
   const items = Children.toArray(children);
 
   useEffect(() => {
@@ -38,7 +41,11 @@ function SingleCopyCarousel({ children, direction, ariaLabel }: Omit<InfiniteCar
       const viewW = viewport.clientWidth;
       const stripW = strip.offsetWidth;
       const cycle = viewW + stripW;
-      if (!pausedRef.current && !draggingRef.current && !reducedMotion.matches) {
+      if (!autoScroll && !userMovedRef.current) {
+        // Hold the row centered until the user drags it.
+        const centeredX = (viewW - stripW) / 2;
+        offsetRef.current = direction === "left" ? viewW - centeredX : centeredX + stripW;
+      } else if (autoScroll && !pausedRef.current && !draggingRef.current && !reducedMotion.matches) {
         offsetRef.current += (AUTO_SCROLL_PX_PER_SECOND * elapsed) / 1000;
       }
       if (cycle > 0) {
@@ -50,7 +57,7 @@ function SingleCopyCarousel({ children, direction, ariaLabel }: Omit<InfiniteCar
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [direction, items.length]);
+  }, [direction, items.length, autoScroll]);
 
   return (
     <div
@@ -75,7 +82,9 @@ function SingleCopyCarousel({ children, direction, ariaLabel }: Omit<InfiniteCar
         if (Math.abs(distance) > 6) {
           if (!suppressClickRef.current) event.currentTarget.setPointerCapture(event.pointerId);
           suppressClickRef.current = true;
+          userMovedRef.current = true;
         }
+        if (!userMovedRef.current) return;
         offsetRef.current = pointerStartRef.current.offset + (direction === "left" ? -distance : distance);
       }}
       onPointerUp={(event) => {

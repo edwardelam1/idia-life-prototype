@@ -645,7 +645,7 @@ const DataDashboard = () => {
               </button>
             </div>
             {availableSources.length > 0 ? (
-              <InfiniteCarousel direction="left" ariaLabel="Available data sources" repeat={false}>
+              <InfiniteCarousel direction="left" ariaLabel="Available data sources" repeat={false} autoScroll={false}>
                 {availableSources.map((source) => (
                   <div key={source.name}>{source.content}</div>
                 ))}
@@ -661,7 +661,7 @@ const DataDashboard = () => {
           <div className="space-y-4">
             <h2 className="text-xl font-bold text-foreground">Active Streams</h2>
             {sortedVisibleConnections.length > 0 ? (
-              <InfiniteCarousel direction="right" ariaLabel="Active data streams">
+              <InfiniteCarousel direction="right" ariaLabel="Active data streams" repeat={false}>
                 {sortedVisibleConnections.map((connection) => (
                   <div
                     key={connection.id}
