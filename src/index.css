@@ -268,12 +268,45 @@ All colors MUST be HSL.
 @layer utilities {
   .royalty-glass-panel {
     box-shadow: var(--royalty-panel-shadow);
-  }
-  .no-scrollbar::-webkit-scrollbar {
+  }  .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+}
+
+/* ============ Notification pill: placement + descend/ascend motion ============
+   Sonner's own rules are all wrapped in :where() (zero specificity), so these
+   plain selectors win without !important. The mobile media query inside sonner
+   uses [data-sonner-toaster][data-y-position="top"] (0,2,0), so the .toaster
+   class prefix (0,3,0) is required to outrank it. */
+
+/* Anchor: just below the fixed header (z-40), flush to the left edge. */
+.toaster[data-sonner-toaster][data-y-position="top"] {
+  top: calc(3.5rem + env(safe-area-inset-top) + 0.5rem);
+}
+
+.toaster[data-sonner-toaster][data-x-position="left"] {
+  left: max(0.75rem, env(safe-area-inset-left));
+}
+
+/* Motion: descend into view, ascend out of view. */
+.toaster [data-sonner-toast] {
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.32s ease,
+    height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease;
+}
+
+/* Pre-enter state sits fully above the header so the reveal reads as a descent. */
+.toaster [data-sonner-toast][data-y-position="top"]:not([data-mounted="true"]) {
+  --y: translateY(calc(-100% - 12px));
+}
+
+/* Drag-to-dismiss must track the finger with no easing lag. */
+.toaster [data-sonner-toast][data-swiping="true"] {
+  transition: none;
 }

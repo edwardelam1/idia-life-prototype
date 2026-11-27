@@ -11,9 +11,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
-      position="top-right"
+      position="top-left"
       duration={3000}
-      offset={`calc(3.5rem + env(safe-area-inset-top) + 0.5rem)`}
+      offset="0.75rem"
       toastOptions={{
         classNames: {
           toast:
