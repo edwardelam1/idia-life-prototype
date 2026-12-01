@@ -10548,134 +10548,245 @@ export type Database = {
           aca_hash_key: string | null
           active_energy_kcal: number | null
           activity_type: string
+          basal_body_temperature_f: number | null
           basal_energy_kcal: number | null
+          blood_glucose_mg_dl: number | null
           blood_oxygen_percentage: number | null
           blood_pressure_diastolic: number | null
           blood_pressure_systolic: number | null
+          body_fat_percentage: number | null
+          body_mass_index: number | null
           body_temperature_f: number | null
+          caffeine_mg: number | null
+          carbohydrates_g: number | null
           created_at: string | null
           data_quality_score: number | null
+          dietary_energy_kcal: number | null
+          distance_cycling_meters: number | null
+          distance_walking_running_meters: number | null
           double_support_percentage: number | null
           duration_seconds: number | null
           effort_score: number | null
+          electrodermal_activity_us: number | null
           entity_id: string | null
           environmental_audio_exposure_db: number | null
+          exercise_time_minutes: number | null
           faculty: string | null
+          fiber_g: number | null
+          flights_climbed: number | null
+          headphone_audio_exposure_db: number | null
           heart_rate: number | null
           heart_rate_variability_ms: number | null
+          height_m: number | null
           id: string
           is_settled: boolean | null
+          lean_body_mass_kg: number | null
+          menstrual_flow: number | null
+          mindful_session_minutes: number | null
           payload: NonNullable<Json>
           platform_guid: string | null
           processed_at: string | null
+          protein_g: number | null
           pseudo_user_id: string | null
           raw_data_id: string | null
           respiratory_rate: number | null
           resting_heart_rate: number | null
           reward_amount: number | null
           reward_calculated: boolean | null
+          saturated_fat_g: number | null
           settled_at: string | null
+          six_minute_walk_distance_m: number | null
           sleep_analysis_value: number | null
           sovereign_uuid: string | null
+          stair_ascent_speed_mps: number | null
+          stair_descent_speed_mps: number | null
+          stand_hour_value: number | null
+          stand_time_minutes: number | null
           status: string | null
           step_length_cm: number | null
           steps_count: number | null
+          sugar_g: number | null
           synapse_weight_coefficient: number | null
+          time_in_daylight_minutes: number | null
+          total_fat_g: number | null
           user_id: string | null
           uv_exposure_index: number | null
           vo2_max: number | null
+          waist_circumference_m: number | null
           walking_asymmetry_percentage: number | null
+          walking_heart_rate_average: number | null
           walking_speed_kmh: number | null
           walking_steadiness_percentage: number | null
+          water_ml: number | null
+          weight_kg: number | null
+          workout_activity_type: number | null
+          workout_distance_meters: number | null
+          workout_duration_seconds: number | null
+          workout_energy_kcal: number | null
+          wrist_temperature_f: number | null
         }
         ComputedFields: never
         Insert: {
           aca_hash_key?: string | null
           active_energy_kcal?: number | null
           activity_type: string
+          basal_body_temperature_f?: number | null
           basal_energy_kcal?: number | null
+          blood_glucose_mg_dl?: number | null
           blood_oxygen_percentage?: number | null
           blood_pressure_diastolic?: number | null
           blood_pressure_systolic?: number | null
+          body_fat_percentage?: number | null
+          body_mass_index?: number | null
           body_temperature_f?: number | null
+          caffeine_mg?: number | null
+          carbohydrates_g?: number | null
           created_at?: string | null
           data_quality_score?: number | null
+          dietary_energy_kcal?: number | null
+          distance_cycling_meters?: number | null
+          distance_walking_running_meters?: number | null
           double_support_percentage?: number | null
           duration_seconds?: number | null
           effort_score?: number | null
+          electrodermal_activity_us?: number | null
           entity_id?: string | null
           environmental_audio_exposure_db?: number | null
+          exercise_time_minutes?: number | null
           faculty?: string | null
+          fiber_g?: number | null
+          flights_climbed?: number | null
+          headphone_audio_exposure_db?: number | null
           heart_rate?: number | null
           heart_rate_variability_ms?: number | null
+          height_m?: number | null
           id?: string
           is_settled?: boolean | null
+          lean_body_mass_kg?: number | null
+          menstrual_flow?: number | null
+          mindful_session_minutes?: number | null
           payload?: NonNullable<Json>
           platform_guid?: string | null
           processed_at?: string | null
+          protein_g?: number | null
           pseudo_user_id?: string | null
           raw_data_id?: string | null
           respiratory_rate?: number | null
           resting_heart_rate?: number | null
           reward_amount?: number | null
           reward_calculated?: boolean | null
+          saturated_fat_g?: number | null
           settled_at?: string | null
+          six_minute_walk_distance_m?: number | null
           sleep_analysis_value?: number | null
           sovereign_uuid?: string | null
+          stair_ascent_speed_mps?: number | null
+          stair_descent_speed_mps?: number | null
+          stand_hour_value?: number | null
+          stand_time_minutes?: number | null
           status?: string | null
           step_length_cm?: number | null
           steps_count?: number | null
+          sugar_g?: number | null
           synapse_weight_coefficient?: number | null
+          time_in_daylight_minutes?: number | null
+          total_fat_g?: number | null
           user_id?: string | null
           uv_exposure_index?: number | null
           vo2_max?: number | null
+          waist_circumference_m?: number | null
           walking_asymmetry_percentage?: number | null
+          walking_heart_rate_average?: number | null
           walking_speed_kmh?: number | null
           walking_steadiness_percentage?: number | null
+          water_ml?: number | null
+          weight_kg?: number | null
+          workout_activity_type?: number | null
+          workout_distance_meters?: number | null
+          workout_duration_seconds?: number | null
+          workout_energy_kcal?: number | null
+          wrist_temperature_f?: number | null
         }
         Update: {
           aca_hash_key?: string | null
           active_energy_kcal?: number | null
           activity_type?: string
+          basal_body_temperature_f?: number | null
           basal_energy_kcal?: number | null
+          blood_glucose_mg_dl?: number | null
           blood_oxygen_percentage?: number | null
           blood_pressure_diastolic?: number | null
           blood_pressure_systolic?: number | null
+          body_fat_percentage?: number | null
+          body_mass_index?: number | null
           body_temperature_f?: number | null
+          caffeine_mg?: number | null
+          carbohydrates_g?: number | null
           created_at?: string | null
           data_quality_score?: number | null
+          dietary_energy_kcal?: number | null
+          distance_cycling_meters?: number | null
+          distance_walking_running_meters?: number | null
           double_support_percentage?: number | null
           duration_seconds?: number | null
           effort_score?: number | null
+          electrodermal_activity_us?: number | null
           entity_id?: string | null
           environmental_audio_exposure_db?: number | null
+          exercise_time_minutes?: number | null
           faculty?: string | null
+          fiber_g?: number | null
+          flights_climbed?: number | null
+          headphone_audio_exposure_db?: number | null
           heart_rate?: number | null
           heart_rate_variability_ms?: number | null
+          height_m?: number | null
           id?: string
           is_settled?: boolean | null
+          lean_body_mass_kg?: number | null
+          menstrual_flow?: number | null
+          mindful_session_minutes?: number | null
           payload?: NonNullable<Json>
           platform_guid?: string | null
           processed_at?: string | null
+          protein_g?: number | null
           pseudo_user_id?: string | null
           raw_data_id?: string | null
           respiratory_rate?: number | null
           resting_heart_rate?: number | null
           reward_amount?: number | null
           reward_calculated?: boolean | null
+          saturated_fat_g?: number | null
           settled_at?: string | null
+          six_minute_walk_distance_m?: number | null
           sleep_analysis_value?: number | null
           sovereign_uuid?: string | null
+          stair_ascent_speed_mps?: number | null
+          stair_descent_speed_mps?: number | null
+          stand_hour_value?: number | null
+          stand_time_minutes?: number | null
           status?: string | null
           step_length_cm?: number | null
           steps_count?: number | null
+          sugar_g?: number | null
           synapse_weight_coefficient?: number | null
+          time_in_daylight_minutes?: number | null
+          total_fat_g?: number | null
           user_id?: string | null
           uv_exposure_index?: number | null
           vo2_max?: number | null
+          waist_circumference_m?: number | null
           walking_asymmetry_percentage?: number | null
+          walking_heart_rate_average?: number | null
           walking_speed_kmh?: number | null
           walking_steadiness_percentage?: number | null
+          water_ml?: number | null
+          weight_kg?: number | null
+          workout_activity_type?: number | null
+          workout_distance_meters?: number | null
+          workout_duration_seconds?: number | null
+          workout_energy_kcal?: number | null
+          wrist_temperature_f?: number | null
         }
         Relationships: []
       }
@@ -13793,134 +13904,242 @@ export type Database = {
           aca_hash_key: string | null
           active_energy_kcal: number | null
           activity_type: string | null
+          basal_body_temperature_f: number | null
           basal_energy_kcal: number | null
+          blood_glucose_mg_dl: number | null
           blood_oxygen_percentage: number | null
           blood_pressure_diastolic: number | null
           blood_pressure_systolic: number | null
+          body_fat_percentage: number | null
+          body_mass_index: number | null
           body_temperature_f: number | null
+          caffeine_mg: number | null
+          carbohydrates_g: number | null
           created_at: string | null
           data_quality_score: number | null
+          dietary_energy_kcal: number | null
+          distance_cycling_meters: number | null
+          distance_walking_running_meters: number | null
           double_support_percentage: number | null
           duration_seconds: number | null
           effort_score: number | null
+          electrodermal_activity_us: number | null
           environmental_audio_exposure_db: number | null
+          exercise_time_minutes: number | null
           faculty: string | null
+          fiber_g: number | null
+          flights_climbed: number | null
+          headphone_audio_exposure_db: number | null
           heart_rate: number | null
           heart_rate_variability_ms: number | null
+          height_m: number | null
           id: string | null
           is_settled: boolean | null
+          lean_body_mass_kg: number | null
           masked_entity: string | null
           masked_owner: string | null
           masked_platform_guid: string | null
           masked_pseudo: string | null
           masked_sovereign: string | null
+          mindful_session_minutes: number | null
           payload: Json | null
           processed_at: string | null
+          protein_g: number | null
           raw_data_id: string | null
           respiratory_rate: number | null
           resting_heart_rate: number | null
           reward_amount: number | null
           reward_calculated: boolean | null
+          saturated_fat_g: number | null
           settled_at: string | null
+          six_minute_walk_distance_m: number | null
           sleep_analysis_value: number | null
+          stair_ascent_speed_mps: number | null
+          stair_descent_speed_mps: number | null
+          stand_hour_value: number | null
+          stand_time_minutes: number | null
           status: string | null
           step_length_cm: number | null
           steps_count: number | null
+          sugar_g: number | null
           synapse_weight_coefficient: number | null
+          time_in_daylight_minutes: number | null
+          total_fat_g: number | null
           uv_exposure_index: number | null
           vo2_max: number | null
+          waist_circumference_m: number | null
           walking_asymmetry_percentage: number | null
+          walking_heart_rate_average: number | null
           walking_speed_kmh: number | null
           walking_steadiness_percentage: number | null
+          water_ml: number | null
+          weight_kg: number | null
+          workout_activity_type: number | null
+          workout_distance_meters: number | null
+          workout_duration_seconds: number | null
+          workout_energy_kcal: number | null
+          wrist_temperature_f: number | null
         }
         ComputedFields: never
         Insert: {
           aca_hash_key?: string | null
           active_energy_kcal?: number | null
           activity_type?: string | null
+          basal_body_temperature_f?: number | null
           basal_energy_kcal?: number | null
+          blood_glucose_mg_dl?: number | null
           blood_oxygen_percentage?: number | null
           blood_pressure_diastolic?: number | null
           blood_pressure_systolic?: number | null
+          body_fat_percentage?: number | null
+          body_mass_index?: number | null
           body_temperature_f?: number | null
+          caffeine_mg?: number | null
+          carbohydrates_g?: number | null
           created_at?: string | null
           data_quality_score?: number | null
+          dietary_energy_kcal?: number | null
+          distance_cycling_meters?: number | null
+          distance_walking_running_meters?: number | null
           double_support_percentage?: number | null
           duration_seconds?: number | null
           effort_score?: number | null
+          electrodermal_activity_us?: number | null
           environmental_audio_exposure_db?: number | null
+          exercise_time_minutes?: number | null
           faculty?: string | null
+          fiber_g?: number | null
+          flights_climbed?: number | null
+          headphone_audio_exposure_db?: number | null
           heart_rate?: number | null
           heart_rate_variability_ms?: number | null
+          height_m?: number | null
           id?: string | null
           is_settled?: boolean | null
+          lean_body_mass_kg?: number | null
           masked_entity?: never
           masked_owner?: never
           masked_platform_guid?: never
           masked_pseudo?: never
           masked_sovereign?: never
-          payload?: Json | null
+          mindful_session_minutes?: number | null
+          payload?: never
           processed_at?: string | null
+          protein_g?: number | null
           raw_data_id?: string | null
           respiratory_rate?: number | null
           resting_heart_rate?: number | null
           reward_amount?: number | null
           reward_calculated?: boolean | null
+          saturated_fat_g?: number | null
           settled_at?: string | null
+          six_minute_walk_distance_m?: number | null
           sleep_analysis_value?: number | null
+          stair_ascent_speed_mps?: number | null
+          stair_descent_speed_mps?: number | null
+          stand_hour_value?: number | null
+          stand_time_minutes?: number | null
           status?: string | null
           step_length_cm?: number | null
           steps_count?: number | null
+          sugar_g?: number | null
           synapse_weight_coefficient?: number | null
+          time_in_daylight_minutes?: number | null
+          total_fat_g?: number | null
           uv_exposure_index?: number | null
           vo2_max?: number | null
+          waist_circumference_m?: number | null
           walking_asymmetry_percentage?: number | null
+          walking_heart_rate_average?: number | null
           walking_speed_kmh?: number | null
           walking_steadiness_percentage?: number | null
+          water_ml?: number | null
+          weight_kg?: number | null
+          workout_activity_type?: number | null
+          workout_distance_meters?: number | null
+          workout_duration_seconds?: number | null
+          workout_energy_kcal?: number | null
+          wrist_temperature_f?: number | null
         }
         Update: {
           aca_hash_key?: string | null
           active_energy_kcal?: number | null
           activity_type?: string | null
+          basal_body_temperature_f?: number | null
           basal_energy_kcal?: number | null
+          blood_glucose_mg_dl?: number | null
           blood_oxygen_percentage?: number | null
           blood_pressure_diastolic?: number | null
           blood_pressure_systolic?: number | null
+          body_fat_percentage?: number | null
+          body_mass_index?: number | null
           body_temperature_f?: number | null
+          caffeine_mg?: number | null
+          carbohydrates_g?: number | null
           created_at?: string | null
           data_quality_score?: number | null
+          dietary_energy_kcal?: number | null
+          distance_cycling_meters?: number | null
+          distance_walking_running_meters?: number | null
           double_support_percentage?: number | null
           duration_seconds?: number | null
           effort_score?: number | null
+          electrodermal_activity_us?: number | null
           environmental_audio_exposure_db?: number | null
+          exercise_time_minutes?: number | null
           faculty?: string | null
+          fiber_g?: number | null
+          flights_climbed?: number | null
+          headphone_audio_exposure_db?: number | null
           heart_rate?: number | null
           heart_rate_variability_ms?: number | null
+          height_m?: number | null
           id?: string | null
           is_settled?: boolean | null
+          lean_body_mass_kg?: number | null
           masked_entity?: never
           masked_owner?: never
           masked_platform_guid?: never
           masked_pseudo?: never
           masked_sovereign?: never
-          payload?: Json | null
+          mindful_session_minutes?: number | null
+          payload?: never
           processed_at?: string | null
+          protein_g?: number | null
           raw_data_id?: string | null
           respiratory_rate?: number | null
           resting_heart_rate?: number | null
           reward_amount?: number | null
           reward_calculated?: boolean | null
+          saturated_fat_g?: number | null
           settled_at?: string | null
+          six_minute_walk_distance_m?: number | null
           sleep_analysis_value?: number | null
+          stair_ascent_speed_mps?: number | null
+          stair_descent_speed_mps?: number | null
+          stand_hour_value?: number | null
+          stand_time_minutes?: number | null
           status?: string | null
           step_length_cm?: number | null
           steps_count?: number | null
+          sugar_g?: number | null
           synapse_weight_coefficient?: number | null
+          time_in_daylight_minutes?: number | null
+          total_fat_g?: number | null
           uv_exposure_index?: number | null
           vo2_max?: number | null
+          waist_circumference_m?: number | null
           walking_asymmetry_percentage?: number | null
+          walking_heart_rate_average?: number | null
           walking_speed_kmh?: number | null
           walking_steadiness_percentage?: number | null
+          water_ml?: number | null
+          weight_kg?: number | null
+          workout_activity_type?: number | null
+          workout_distance_meters?: number | null
+          workout_duration_seconds?: number | null
+          workout_energy_kcal?: number | null
+          wrist_temperature_f?: number | null
         }
         Relationships: []
       }
