@@ -52,9 +52,10 @@ const tiers = [
 interface ProPaywallProps {
   currentTier: SubscriptionTier;
   onSubscribe: (tier: SubscriptionTier) => Promise<boolean>;
+  embedded?: boolean;
 }
 
-const ProPaywall = ({ currentTier, onSubscribe }: ProPaywallProps) => {
+const ProPaywall = ({ currentTier, onSubscribe, embedded = false }: ProPaywallProps) => {
   const [confirmTier, setConfirmTier] = useState<(typeof tiers)[0] | null>(null);
   const [subscribing, setSubscribing] = useState(false);
 
@@ -70,7 +71,8 @@ const ProPaywall = ({ currentTier, onSubscribe }: ProPaywallProps) => {
   };
 
   return (
-    <div className="flex flex-col space-y-5 bg-background min-h-screen p-4 pb-24 overflow-x-hidden animate-in fade-in duration-700">
+    <div className={embedded ? "flex flex-col space-y-4" : "flex flex-col space-y-5 bg-background min-h-screen p-4 pb-24 overflow-x-hidden animate-in fade-in duration-700"}>
+      {!embedded && (
       <div className="bg-gradient-to-br from-[hsl(178,42%,32%)] to-[hsl(178,42%,42%)] text-white border-none shadow-xl rounded-[2.5rem] overflow-hidden shrink-0 p-7">
         <div className="flex justify-between items-start gap-3">
           <div className="space-y-1 min-w-0 flex-1">
@@ -87,6 +89,7 @@ const ProPaywall = ({ currentTier, onSubscribe }: ProPaywallProps) => {
           </span>
         </div>
       </div>
+      )}
 
       <h2 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2 px-2">
         <Crown size={14} className="text-orange-500" /> Access Tiers
@@ -102,7 +105,8 @@ const ProPaywall = ({ currentTier, onSubscribe }: ProPaywallProps) => {
           return (
             <div
               key={t.id}
-              className={`relative rounded-2xl border p-4 bg-card shadow-sm transition-colors ${isActive ? "border-[hsl(178,42%,32%)]" : "border-border"}`}
+              aria-disabled={isActive}
+              className={`relative rounded-2xl border p-4 bg-card shadow-sm transition-colors ${isActive ? "border-[hsl(178,42%,32%)] opacity-50 pointer-events-none" : "border-border"}`}
             >
               {isActive && (
                 <div className="absolute top-2 right-2 text-[9px] font-black uppercase tracking-widest text-emerald-500">
@@ -130,8 +134,7 @@ const ProPaywall = ({ currentTier, onSubscribe }: ProPaywallProps) => {
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-base font-black text-foreground">{t.price}</span>
-                  <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">/mo</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-foreground whitespace-nowrap">{t.price}</span>
                 </div>
               </div>
               <ul className="grid grid-cols-2 gap-x-2 gap-y-1 mb-3">
@@ -152,7 +155,7 @@ const ProPaywall = ({ currentTier, onSubscribe }: ProPaywallProps) => {
                 onClick={() => setConfirmTier(t)}
                 disabled={isActive || subscribing}
               >
-                {isActive ? "Active" : isUpgrade ? "Upgrade" : "Downgrade"}
+                {isActive ? "Current" : isUpgrade ? "Upgrade" : "Downgrade"}
               </Button>
 
             </div>

@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useInsights, type InsightsTier } from "@/hooks/useInsights";
 import { stage } from "@/lib/stageLogger";
+import { humanizeLabel } from "@/lib/humanizeLabel";
 
 interface Props {
   tier: InsightsTier;
@@ -222,13 +223,12 @@ const InsightsSection: React.FC<Props> = ({ tier, isMasked = false }) => {
           {payload.trends.map((t, i) => (
             <li
               key={i}
-              className="text-[11px] flex items-start gap-2 border-l-2 border-[hsl(178,42%,32%)]/30 pl-2"
+              className="text-[11px] border-l-2 border-[hsl(178,42%,32%)]/30 pl-2"
             >
-              <span className="font-semibold text-foreground uppercase tracking-wide text-[10px]">
-                {t.metric}
-              </span>
-              <span className="text-muted-foreground">·</span>
-              <span className="text-foreground/80">{t.interpretation}</span>
+              <p className="font-semibold text-foreground text-[11px] leading-tight">
+                {humanizeLabel(t.metric)}
+              </p>
+              <p className="text-foreground/80 leading-snug">{t.interpretation}</p>
             </li>
           ))}
         </ul>
@@ -247,9 +247,9 @@ const InsightsSection: React.FC<Props> = ({ tier, isMasked = false }) => {
               <Badge
                 key={i}
                 variant="outline"
-                className="text-[9px] uppercase tracking-wider"
+                className="text-[10px] font-medium"
               >
-                {r}
+                {humanizeLabel(r)}
               </Badge>
             ))}
           </div>

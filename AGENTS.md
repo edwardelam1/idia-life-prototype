@@ -18,3 +18,4 @@
 - Keep the fixed Terms push campaign in its own APNs sender with server-only unique delivery claims and an accepted-device-test prerequisite; this prevents arbitrary alerts and accidental duplicate broadcasts.
 - Log APNs rejection status and documented reason codes only, never raw response bodies or exceptions; this keeps device tokens and signing details out of diagnostics.
 - Queue targeted pushes via database triggers into the service-only `push_notification_queue` and send them only from `push-dispatch`, which re-checks seats, votes, signatures and opt-in before delivery; this keeps alerts permission-scoped and avoids polling.
+- Persist Pro tier changes with a scoped SELECT then UPDATE/INSERT on `user_subscriptions` (unique per user) and broadcast `pro:tier-changed`; failed saves must not switch the local tier, so a user is never dropped back to an older tier.

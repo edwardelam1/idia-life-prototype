@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { getCachedUser } from "@/lib/authUser";
 import { ShieldCheck, Activity, Volume2, Accessibility, Wind, Heart, Info } from "lucide-react";
 import InsightsSection from "./insights/InsightsSection";
+import ChangePlanControl from "./ChangePlanControl";
 import { supabase } from "@/integrations/supabase/client";
 import { useHRI } from "@/hooks/useHRI";
 import { Badge } from "@/components/ui/badge";
@@ -198,6 +199,7 @@ const HRIDashboard = ({ isMasked = false }: { isMasked?: boolean }) => {
               {hri.alpha ? ` · Alpha ${hri.alpha}` : ""}
             </span>
           </div>
+          {!isMasked && <ChangePlanControl />}
         </CardContent>
       </Card>
 

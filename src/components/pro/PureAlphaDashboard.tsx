@@ -26,6 +26,7 @@ import { toast } from "@/hooks/use-toast";
 import GhostProtocolWrapper from "./GhostProtocol";
 import { GammaPhotosensitivityWarning } from "./GammaPhotosensitivityWarning";
 import InsightsSection from "./insights/InsightsSection";
+import ChangePlanControl from "./ChangePlanControl";
 import { useBusinessFinancials } from "@/hooks/useBusinessFinancials";
 import { useHRI } from "@/hooks/useHRI";
 
@@ -492,6 +493,7 @@ const PureAlphaDashboard = ({ isMasked = false }: PureAlphaDashboardProps) => {
               Auth Active · Sovereign Session
             </span>
           </div>
+          {!isMasked && <ChangePlanControl />}
         </div>
 
 

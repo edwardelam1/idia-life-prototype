@@ -12,6 +12,8 @@ export const TIER_RANK: Record<string, number> = {
   pure_alpha: 3,
 };
 
+export const TIER_CHANGED_EVENT = "pro:tier-changed";
+
 export const useSubscription = () => {
   // Defaulting to 'pro' for development to ensure no gating
   const [tier, setTier] = useState<SubscriptionTier>(() => {
@@ -48,25 +50,47 @@ export const useSubscription = () => {
 
   const subscribe = async (selectedTier: SubscriptionTier) => {
     if (!selectedTier) return false;
-    setTier(selectedTier);
-    localStorage.setItem("idia_dev_tier", selectedTier);
-
     const {
       data: { user },
     } = await getCachedUser();
-    if (user) {
-      await supabase.from("user_subscriptions" as any).insert({
-        user_id: user.id,
-        tier: selectedTier,
-        status: "active",
-        expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-      } as any);
+    if (!user) return false;
+
+    const expires_at = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    // One row per user (unique user_id): scoped SELECT, then UPDATE or INSERT.
+    const { data: existing, error: selErr } = await (supabase
+      .from("user_subscriptions" as any)
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle() as any);
+    if (selErr) {
+      console.error("Subscription lookup error:", selErr);
+      return false;
     }
+    const { error } = existing?.id
+      ? await supabase
+          .from("user_subscriptions" as any)
+          .update({ tier: selectedTier, status: "active", expires_at, updated_at: new Date().toISOString() } as any)
+          .eq("id", existing.id)
+          .eq("user_id", user.id)
+      : await supabase
+          .from("user_subscriptions" as any)
+          .insert({ user_id: user.id, tier: selectedTier, status: "active", expires_at } as any);
+    if (error) {
+      console.error("Subscription save error:", error);
+      return false;
+    }
+
+    setTier(selectedTier);
+    localStorage.setItem("idia_dev_tier", selectedTier);
+    window.dispatchEvent(new CustomEvent(TIER_CHANGED_EVENT, { detail: selectedTier }));
     return true;
   };
 
   useEffect(() => {
     fetchSubscription();
+    const onChanged = (e: Event) => setTier((e as CustomEvent).detail as SubscriptionTier);
+    window.addEventListener(TIER_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(TIER_CHANGED_EVENT, onChanged);
   }, []);
 
   return { tier, loading, subscribe, refetch: fetchSubscription };
