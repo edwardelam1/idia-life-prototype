@@ -20,8 +20,8 @@ const jsonHeaders = { ...corsHeaders, "Content-Type": "application/json" };
 const reply = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: jsonHeaders });
 
-// Map Apple HealthKit identifiers to internal schema keys
-// Expanded to include the High-Fidelity Discovery labels from Swift
+// Map Apple HealthKit & Android Health Connect identifiers to internal schema keys
+// Expanded to include the High-Fidelity Discovery labels from Swift & Kotlin
 const healthKitKeyMapping: Record<string, string> = {
   HKQuantityTypeIdentifierStepCount: "steps",
   HKQuantityTypeIdentifierDistanceWalkingRunning: "distanceWalkingRunning",
@@ -32,6 +32,7 @@ const healthKitKeyMapping: Record<string, string> = {
   HKQuantityTypeIdentifierAppleExerciseTime: "exerciseTime",
   HKQuantityTypeIdentifierHeartRate: "heartRate",
   HKQuantityTypeIdentifierHeartRateVariabilitySDNN: "hrv",
+  HKQuantityTypeIdentifierRestingHeartRate: "restingHR",
   HKQuantityTypeIdentifierOxygenSaturation: "bloodOxygen",
   HKQuantityTypeIdentifierBloodPressureSystolic: "bpSystolic",
   HKQuantityTypeIdentifierBloodPressureDiastolic: "bpDiastolic",
@@ -65,12 +66,14 @@ const healthKitKeyMapping: Record<string, string> = {
   HKCategoryTypeIdentifierMenstrualFlow: "menstrualFlow",
   HKQuantityTypeIdentifierBasalBodyTemperature: "basalBodyTemperature",
   HKWorkoutTypeIdentifier: "workouts",
-  // Direct Bridge Mapping for Tactical Labels
+  // Direct Bridge Mapping for Tactical Labels (iOS Swift + Android Health Connect)
   steps: "steps",
   heartRate: "heartRate",
   hrv: "hrv",
   restingHR: "restingHR",
   bloodOxygen: "bloodOxygen",
+  oxygenSaturation: "bloodOxygen",
+  bloodOxygenSaturation: "bloodOxygen",
   respiratoryRate: "respiratoryRate",
   walkingSpeed: "walkingSpeed",
   stepLength: "stepLength",
@@ -85,9 +88,13 @@ const healthKitKeyMapping: Record<string, string> = {
   vo2max: "vo2max",
   bpSystolic: "bpSystolic",
   bpDiastolic: "bpDiastolic",
+  bloodPressureSystolic: "bpSystolic",
+  bloodPressureDiastolic: "bpDiastolic",
+  sleep: "sleep",
+  sleepAnalysis: "sleep",
 };
 
-// EXPANDED WHITELIST: The complete Discovery Set from Swift
+// EXPANDED WHITELIST: The complete Discovery Set from Swift & Health Connect
 const healthDataTypes = [
   "steps",
   "heartRate",
@@ -120,6 +127,21 @@ const healthDataTypes = [
 const CHUNK_SIZE = 250;
 const CONCURRENCY = 4;
 
+/** Defensive scale normalization (e.g., converts legacy 0.98 SpO2 decimal to 98.0 percentage). */
+function normalizeMetricValue(dataType: string, rawValue: unknown, reqId: string): unknown {
+  if (dataType === "bloodOxygen" || dataType === "bloodOxygenSaturation") {
+    const num = typeof rawValue === "number" ? rawValue : typeof rawValue === "string" ? Number(rawValue) : NaN;
+    if (Number.isFinite(num) && num > 0 && num <= 1.0) {
+      const scaled = Math.round(num * 10000) / 100;
+      console.log(
+        `[TRACE: Edge.Normalize.SpO2] ${reqId} scaled fractional bloodOxygen ${num} -> ${scaled}`,
+      );
+      return scaled;
+    }
+  }
+  return rawValue;
+}
+
 /** Background writer — runs AFTER the response has been flushed. */
 async function drainInserts(supabase: any, records: any[], reqId: string) {
   console.log(`[BEGIN: Edge.ChunkedInsert] ${reqId} draining ${records.length} records.`);
@@ -128,28 +150,45 @@ async function drainInserts(supabase: any, records: any[], reqId: string) {
 
   const chunks: any[][] = [];
   for (let i = 0; i < records.length; i += CHUNK_SIZE) chunks.push(records.slice(i, i + CHUNK_SIZE));
+  console.log(`[TRACE: Edge.ChunkedInsert.Plan] ${reqId} totalChunks=${chunks.length} chunkSize=${CHUNK_SIZE} concurrency=${CONCURRENCY}.`);
 
   for (let i = 0; i < chunks.length; i += CONCURRENCY) {
     const batch = chunks.slice(i, i + CONCURRENCY);
+    console.log(`[BEGIN: Edge.Batch_${i}] ${reqId} executing ${batch.length} concurrent chunk insert(s).`);
+
     const results = await Promise.allSettled(
-      batch.map((chunk) => supabase.from("raw_health_data").insert(chunk)),
+      batch.map((chunk, idx) => {
+        const chunkIndex = i + idx;
+        console.log(`[BEGIN: Edge.Chunk_${chunkIndex}] ${reqId} inserting ${chunk.length} rows.`);
+        return supabase.from("raw_health_data").insert(chunk);
+      }),
     );
+
     results.forEach((r, idx) => {
+      const chunkIndex = i + idx;
       const size = batch[idx].length;
       if (r.status === "rejected") {
         rejected += size;
-        console.error(`🚨 [FATAL: Edge.Chunk_${i + idx}] ${reqId} threw:`, r.reason);
+        console.error(`--- BEGIN ERROR HANDLING: Edge.Chunk_${chunkIndex}.Rejected ---`);
+        console.error(`🚨 [FATAL: Edge.Chunk_${chunkIndex}] ${reqId} promise threw while inserting ${size} rows:`, r.reason);
+        console.error(`🚨 [END: Edge.Chunk_${chunkIndex}.Error] ${reqId} -> Silent stall prevented: continuing remaining chunks.`);
+        console.error(`--- END ERROR HANDLING: Edge.Chunk_${chunkIndex}.Rejected ---`);
         return;
       }
       const err = (r.value as any)?.error;
       if (err) {
         rejected += size;
-        console.error(`🚨 [ERROR: Edge.Chunk_${i + idx}] ${reqId} Supabase rejection:`, err);
+        console.error(`--- BEGIN ERROR HANDLING: Edge.Chunk_${chunkIndex}.SupabaseError ---`);
+        console.error(`🚨 [ERROR: Edge.Chunk_${chunkIndex}] ${reqId} Supabase rejected ${size} rows:`, JSON.stringify(err));
+        console.error(`🚨 [END: Edge.Chunk_${chunkIndex}.Error] ${reqId} -> Rows in this chunk were not written to raw_health_data.`);
+        console.error(`--- END ERROR HANDLING: Edge.Chunk_${chunkIndex}.SupabaseError ---`);
         return;
       }
       inserted += size;
-      console.log(`[END: Edge.Chunk_${i + idx}] ${reqId} inserted ${size} rows.`);
+      console.log(`[END: Edge.Chunk_${chunkIndex}] ${reqId} inserted ${size} rows.`);
     });
+
+    console.log(`[END: Edge.Batch_${i}] ${reqId} runningTotals inserted=${inserted} rejected=${rejected}.`);
   }
 
   console.log(`[END: Edge.ChunkedInsert] ${reqId} inserted=${inserted} rejected=${rejected}.`);
@@ -179,7 +218,12 @@ serve(async (req) => {
     console.log(`[BEGIN: Edge.EnvVerification] ${reqId}`);
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !supabaseKey) throw new Error("Missing Supabase configuration");
+    if (!supabaseUrl || !supabaseKey) {
+      console.error(`--- BEGIN ERROR HANDLING: Edge.EnvVerification ---`);
+      console.error(`🚨 [FATAL: Edge.EnvVerification] ${reqId} Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY.`);
+      console.error(`--- END ERROR HANDLING: Edge.EnvVerification ---`);
+      throw new Error("Missing Supabase configuration");
+    }
 
     const supabase = createClient(supabaseUrl, supabaseKey, {
       global: { headers: { Authorization: `Bearer ${supabaseKey}` } },
@@ -192,7 +236,10 @@ serve(async (req) => {
     try {
       rawBody = await req.json();
     } catch (parseErr) {
+      console.error(`--- BEGIN ERROR HANDLING: Edge.RequestParse ---`);
       console.error(`🚨 [FATAL: Edge.RequestParse] ${reqId} payload unreadable:`, parseErr);
+      console.error(`🚨 [END: Edge.RequestParse.Error] ${reqId} -> Returning HTTP 400.`);
+      console.error(`--- END ERROR HANDLING: Edge.RequestParse ---`);
       return reply(
         {
           success: false,
@@ -242,12 +289,18 @@ serve(async (req) => {
     );
 
     if (!userId) {
+      console.error(`--- BEGIN ERROR HANDLING: Edge.Validation.UserId ---`);
       console.error(`🚨 [FATAL: Edge.Validation] ${reqId} user_id missing.`);
+      console.error(`🚨 [END: Edge.Validation.Error] ${reqId} -> Returning HTTP 400.`);
+      console.error(`--- END ERROR HANDLING: Edge.Validation.UserId ---`);
       return reply({ success: false, request_id: reqId, error: "Missing required field: user_id" }, 400);
     }
 
     if (!acaHash) {
+      console.error(`--- BEGIN ERROR HANDLING: Edge.Validation.AcaHash ---`);
       console.error(`🚨 [FATAL: Edge.Validation] ${reqId} aca_hash_key missing.`);
+      console.error(`🚨 [END: Edge.Validation.Error] ${reqId} -> Returning HTTP 400.`);
+      console.error(`--- END ERROR HANDLING: Edge.Validation.AcaHash ---`);
       return reply(
         {
           success: false,
@@ -265,11 +318,18 @@ serve(async (req) => {
       .select("platform_guid")
       .eq("user_id", userId)
       .maybeSingle();
-    if (profileErr) console.error(`🚨 [ERROR: Edge.DELT_Verify.Profile] ${reqId}`, profileErr);
+    if (profileErr) {
+      console.error(`--- BEGIN ERROR HANDLING: Edge.DELT_Verify.Profile ---`);
+      console.error(`🚨 [ERROR: Edge.DELT_Verify.Profile] ${reqId}`, profileErr);
+      console.error(`--- END ERROR HANDLING: Edge.DELT_Verify.Profile ---`);
+    }
 
     const platformGuid = profile?.platform_guid;
     if (!platformGuid) {
+      console.error(`--- BEGIN ERROR HANDLING: Edge.DELT_Verify.NoProfile ---`);
       console.error(`🚨 [FATAL: Edge.DELT_Verify] ${reqId} no platform_guid for user ${userId}.`);
+      console.error(`🚨 [END: Edge.DELT_Verify.Error] ${reqId} -> Returning HTTP 403.`);
+      console.error(`--- END ERROR HANDLING: Edge.DELT_Verify.NoProfile ---`);
       return reply({ success: false, request_id: reqId, error: "No profile/platform_guid found for user" }, 403);
     }
 
@@ -279,10 +339,17 @@ serve(async (req) => {
       .select("id, platform_guid")
       .eq("aca_hash_key", acaHash)
       .maybeSingle();
-    if (acaErr) console.error(`🚨 [ERROR: Edge.DELT_Verify.ACA] ${reqId}`, acaErr);
+    if (acaErr) {
+      console.error(`--- BEGIN ERROR HANDLING: Edge.DELT_Verify.ACAQuery ---`);
+      console.error(`🚨 [ERROR: Edge.DELT_Verify.ACA] ${reqId}`, acaErr);
+      console.error(`--- END ERROR HANDLING: Edge.DELT_Verify.ACAQuery ---`);
+    }
 
     if (!acaRecord) {
+      console.error(`--- BEGIN ERROR HANDLING: Edge.DELT_Verify.NoACARecord ---`);
       console.error(`🚨 [FATAL: Edge.DELT_Verify.ACA] ${reqId} no audit record for this hash.`);
+      console.error(`🚨 [END: Edge.DELT_Verify.ACA.Error] ${reqId} -> Returning HTTP 403.`);
+      console.error(`--- END ERROR HANDLING: Edge.DELT_Verify.NoACARecord ---`);
       return reply(
         {
           success: false,
@@ -293,7 +360,10 @@ serve(async (req) => {
       );
     }
     if (acaRecord.platform_guid && String(acaRecord.platform_guid) !== String(platformGuid)) {
+      console.error(`--- BEGIN ERROR HANDLING: Edge.DELT_Verify.GuidMismatch ---`);
       console.error(`🚨 [FATAL: Edge.DELT_Verify.ACA] ${reqId} platform_guid mismatch on audit record.`);
+      console.error(`🚨 [END: Edge.DELT_Verify.ACA.Error] ${reqId} -> Returning HTTP 403.`);
+      console.error(`--- END ERROR HANDLING: Edge.DELT_Verify.GuidMismatch ---`);
       return reply(
         {
           success: false,
@@ -315,21 +385,28 @@ serve(async (req) => {
     }
 
     const recordsToInsert: any[] = [];
+    const acceptedTypeCounts: Record<string, number> = {};
+    const skippedRawTypes = new Set<string>();
     let skipped = 0;
 
-    // CASE 1: native firehose array
+    // CASE 1: native firehose array (iOS Swift Anchored Engine)
     if (Array.isArray(healthData)) {
       for (const item of healthData) {
         const rawType = item?.dataType || item?.type || item?.typeIdentifier;
         const dataType = healthKitKeyMapping[rawType] || rawType;
 
-        if (!healthDataTypes.includes(dataType)) {
+        if (!dataType || !healthDataTypes.includes(dataType)) {
           skipped++;
+          skippedRawTypes.add(String(rawType ?? "undefined"));
           continue;
         }
 
-        const actualValue = typeof item === "object" && item !== null && item.value !== undefined ? item.value : item;
+        const rawValue = typeof item === "object" && item !== null && item.value !== undefined ? item.value : item;
+        const actualValue = normalizeMetricValue(dataType, rawValue, reqId);
         const parsedSteps = dataType === "steps" ? parseInt(String(actualValue)) : NaN;
+        const itemMeta = item?.metadata && typeof item.metadata === "object" ? item.metadata : {};
+        const startDate = item?.startDate || item?.date || itemMeta?.startDate || null;
+        const endDate = item?.endDate || itemMeta?.endDate || null;
 
         recordsToInsert.push({
           user_id: userId,
@@ -338,17 +415,24 @@ serve(async (req) => {
           raw_payload: {
             dataType,
             value: actualValue,
-            metadata: item?.metadata || {},
-            src_v: item?.metadata?.src_v || "Native-PureAlpha",
+            unit: item?.unit || itemMeta?.unit || null,
+            startDate,
+            endDate,
+            sourceBundle: item?.sourceBundle || itemMeta?.src_source_bundle || "com.apple.health",
+            sourceName: item?.sourceName || itemMeta?.src_source_name || itemMeta?.src_device || "Apple Health",
+            metadata: itemMeta,
+            src_v: itemMeta?.src_v || "Native-PureAlpha",
           },
-          recorded_at: item?.startDate || item?.date || new Date().toISOString(),
+          recorded_at: startDate || new Date().toISOString(),
           processing_status: "pending",
           processed: false,
           step_count: Number.isNaN(parsedSteps) ? null : parsedSteps,
         });
+
+        acceptedTypeCounts[dataType] = (acceptedTypeCounts[dataType] || 0) + 1;
       }
     }
-    // CASE 2: structured object (legacy / web)
+    // CASE 2: structured object (legacy / web / Android Health Connect flat telemetry)
     else {
       for (const dataType of healthDataTypes) {
         if (processableData[dataType] === undefined || processableData[dataType] === null) continue;
@@ -358,7 +442,8 @@ serve(async (req) => {
 
         for (const record of dataArray) {
           const isObj = typeof record === "object" && record !== null;
-          const actualValue = isObj && record.value !== undefined ? record.value : record;
+          const rawValue = isObj && record.value !== undefined ? record.value : record;
+          const actualValue = normalizeMetricValue(dataType, rawValue, reqId);
 
           const healthRecord: any = {
             user_id: userId,
@@ -386,6 +471,7 @@ serve(async (req) => {
           }
 
           recordsToInsert.push(healthRecord);
+          acceptedTypeCounts[dataType] = (acceptedTypeCounts[dataType] || 0) + 1;
         }
       }
     }
@@ -415,11 +501,18 @@ serve(async (req) => {
           processing_status: "pending",
           processed: false,
         });
+        acceptedTypeCounts["workout"] = (acceptedTypeCounts["workout"] || 0) + 1;
       }
     }
 
+    if (skipped > 0) {
+      console.warn(
+        `--- BEGIN ERROR HANDLING: Edge.DataTransformation.SkippedKeys ---\n⚠️ [WARN: Edge.DataTransformation] ${reqId} skipped=${skipped} unrecognized types=[${[...skippedRawTypes].join(", ")}]\n--- END ERROR HANDLING: Edge.DataTransformation.SkippedKeys ---`,
+      );
+    }
+
     console.log(
-      `[END: Edge.DataTransformation] ${reqId} accepted=${recordsToInsert.length} skipped=${skipped} received=${receivedCount}`,
+      `[END: Edge.DataTransformation] ${reqId} accepted=${recordsToInsert.length} skipped=${skipped} received=${receivedCount} byType=${JSON.stringify(acceptedTypeCounts)}`,
     );
 
     if (recordsToInsert.length === 0) {
@@ -451,18 +544,29 @@ serve(async (req) => {
       },
       { onConflict: "user_id,connection_type" },
     );
-    if (connError) console.error(`🚨 [ERROR: Edge.StatusUpsert] ${reqId}`, connError);
+    if (connError) {
+      console.error(`--- BEGIN ERROR HANDLING: Edge.StatusUpsert ---`);
+      console.error(`🚨 [ERROR: Edge.StatusUpsert] ${reqId} data_connections upsert failed:`, connError);
+      console.error(`--- END ERROR HANDLING: Edge.StatusUpsert ---`);
+    }
     console.log(`[END: Edge.StatusUpsert] ${reqId}`);
 
     // Acknowledge now; drain in the background.
-    const drain = drainInserts(supabase, recordsToInsert, reqId).catch((e) =>
-      console.error(`🚨 [FATAL: Edge.ChunkedInsert] ${reqId} drain failed:`, e?.stack || e),
-    );
+    console.log(`[BEGIN: Edge.BackgroundSchedule] ${reqId} scheduling drainInserts for ${recordsToInsert.length} rows.`);
+    const drain = drainInserts(supabase, recordsToInsert, reqId).catch((e) => {
+      console.error(`--- BEGIN ERROR HANDLING: Edge.ChunkedInsert.Unhandled ---`);
+      console.error(`🚨 [FATAL: Edge.ChunkedInsert] ${reqId} drain failed:`, e?.stack || e);
+      console.error(`--- END ERROR HANDLING: Edge.ChunkedInsert.Unhandled ---`);
+    });
     try {
       // @ts-ignore — EdgeRuntime is provided by supabase edge-runtime
       EdgeRuntime.waitUntil(drain);
-    } catch {
-      // Local/dev runtimes without EdgeRuntime: the promise still resolves in-isolate.
+      console.log(`[END: Edge.BackgroundSchedule] ${reqId} EdgeRuntime.waitUntil registered.`);
+    } catch (rtErr) {
+      console.warn(
+        `⚠️ [WARN: Edge.BackgroundSchedule] ${reqId} EdgeRuntime.waitUntil unavailable; drain running in-isolate:`,
+        rtErr,
+      );
     }
 
     console.log(`[END: Edge.Execution] ${reqId} acknowledged ${recordsToInsert.length} records.`);
@@ -473,6 +577,7 @@ serve(async (req) => {
       received_count: receivedCount,
       accepted: recordsToInsert.length,
       skipped,
+      accepted_by_type: acceptedTypeCounts,
       // Legacy field the native shell reads for its success banner.
       processed_count: recordsToInsert.length,
       processed_data: [],
@@ -481,7 +586,10 @@ serve(async (req) => {
     });
   } catch (error: any) {
     const detail = error?.stack || error?.message || String(error);
+    console.error(`--- BEGIN ERROR HANDLING: Edge.Execution.Unhandled ---`);
     console.error(`🚨 [FATAL: Edge.Execution.Unhandled] ${reqId} stalled:`, detail);
+    console.error(`🚨 [END: Edge.Execution.Unhandled] ${reqId} -> Returning HTTP 500.`);
+    console.error(`--- END ERROR HANDLING: Edge.Execution.Unhandled ---`);
     return reply({ success: false, request_id: reqId, error: error?.message || String(error) }, 500);
   }
 });
