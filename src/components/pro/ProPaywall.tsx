@@ -16,7 +16,7 @@ const tiers = [
   {
     id: "pro" as SubscriptionTier,
     name: "Life Pro",
-    price: "FREE (for Now)",
+    price: "$9.99",
     period: "/mo",
     subtitle: "Workforce Optimization",
     icon: Zap,
@@ -27,7 +27,7 @@ const tiers = [
   {
     id: "pro_plus" as SubscriptionTier,
     name: "Life Pro+",
-    price: "FREE (for Now)",
+    price: "$49.99",
     period: "/mo",
     subtitle: "Cognitive Performance",
     icon: Brain,
@@ -39,7 +39,7 @@ const tiers = [
   {
     id: "pure_alpha" as SubscriptionTier,
     name: "Pure Alpha",
-    price: "FREE (for Now)",
+    price: "$99.99",
     period: "/mo",
     subtitle: "Executive Sovereignty",
     icon: Crown,
@@ -107,17 +107,7 @@ const ProPaywall = ({ currentTier, onSubscribe, embedded = false }: ProPaywallPr
               key={t.id}
               aria-disabled={isActive}
               className={`relative rounded-2xl border p-4 bg-card shadow-sm transition-colors ${isActive ? "border-[hsl(178,42%,32%)] opacity-50 pointer-events-none" : "border-border"}`}
-            >
-              {isActive && (
-                <div className="absolute top-2 right-2 text-[9px] font-black uppercase tracking-widest text-emerald-500">
-                  Current
-                </div>
-              )}
-              {!isActive && (t as any).popular && (
-                <div className="absolute top-2 right-2 text-[9px] font-black uppercase tracking-widest text-orange-500">
-                  Popular
-                </div>
-              )}
+             >
 
               <div className="flex items-center justify-between mb-2.5">
                 <div className="flex items-center gap-2">
@@ -133,8 +123,25 @@ const ProPaywall = ({ currentTier, onSubscribe, embedded = false }: ProPaywallPr
                     </p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-foreground whitespace-nowrap">{t.price}</span>
+                <div className="text-right shrink-0">
+                  <div className="text-[9px] font-black uppercase tracking-widest leading-[11px] mb-1 whitespace-nowrap">
+                    {isActive ? (
+                      <span className="text-emerald-500">Current</span>
+                    ) : (t as any).popular ? (
+                      <span className="text-orange-500">Popular</span>
+                    ) : (
+                      <span className="invisible">Spacer</span>
+                    )}
+                  </div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-foreground whitespace-nowrap">
+                    {t.price}
+                    <span className="text-muted-foreground">{t.period}</span>
+                  </div>
+                  <div className="mt-1.5 inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-[3px]">
+                    <span className="text-[8px] font-black uppercase tracking-widest text-amber-600 whitespace-nowrap">
+                      Free Beta
+                    </span>
+                  </div>
                 </div>
               </div>
               <ul className="grid grid-cols-2 gap-x-2 gap-y-1 mb-3">
