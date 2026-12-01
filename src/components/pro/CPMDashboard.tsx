@@ -327,7 +327,8 @@ const CPMDashboard = ({ isMasked = false }: { isMasked?: boolean }) => {
                 Cognitive Performance
               </p>
               <h1 className="text-4xl font-black truncate">
-                Life Pro<span className="text-teal-100/70">+</span>
+                {hri.score === null || isMasked ? "—" : hri.score}
+                <span className="text-sm font-medium text-inherit opacity-40"> HRI</span>
               </h1>
             </div>
             <Brain className="w-10 h-10 text-orange-400 drop-shadow-lg shrink-0" />
@@ -335,7 +336,8 @@ const CPMDashboard = ({ isMasked = false }: { isMasked?: boolean }) => {
           <div className="mt-6 flex items-center gap-2 border-t border-white/10 pt-4">
             <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-emerald-400 animate-pulse" />
             <span className="text-[9px] font-black uppercase tracking-widest text-teal-50 truncate">
-              Live Synapse
+              Life Pro+ · ARMED
+              {hri.alpha ? ` · Alpha ${hri.alpha}` : ""}
             </span>
           </div>
           {!isMasked && <ChangePlanControl />}
