@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "run_id": "01a237e9-e2d9-79d8-8024-ec67796893cc",
+  "refreshed_at": "2026-12-02T18:02:58.083106069Z",
+  "period": "25 Nov – 2 Dec 2026",
+  "window": {
+    "from": "2026-11-25",
+    "to": "2026-12-02",
+    "visits": 35
+  },
+  "reports": [
+    "reports/User behaviour 2026-12-02.html"
+  ],
+  "steps": [
+    {
+      "id": "pay-held-royalties-after-wallet",
+      "title": "Pay held royalty tokens once a wallet is added",
+      "status": "open",
+      "problem": "Contributors who add a wallet after a data sale never get the IDIA part of their royalty",
+      "cause": "A sale before someone has a wallet holds both a USDC and an IDIA royalty, but only the USDC is sent once the wallet appears, so the IDIA never arrives.",
+      "kind": "change",
+      "target": {
+        "metric": "Data royalty payouts confirmed on-chain",
+        "window_days": 14
+      },
+      "cta": "Send held IDIA royalties",
+      "change": "Send held IDIA along with the USDC once a wallet is added, so contributors get their full royalty.",
+      "message": "Pay out the IDIA royalty that is held for contributors who had no wallet when their data was sold. Today a sale holds both a USDC and an IDIA royalty for them, but once they add a wallet only the USDC part is sent, so the IDIA part never reaches them. This is step pay-held-royalties-after-wallet in .lovable/north-star/next-steps.json.",
+      "context": "From the code: the settlement function records a held USDC payout and a held IDIA royalty for a contributor with no wallet; the wallet-recovery function, which runs every few minutes, looks only for the held USDC payout and sends it. IDIA must be sent through the ecosystem escrow's automated distribution, as the settlement function notes, never a direct token transfer. The royalty phone alert already fires when an IDIA royalty is marked completed. Payouts are already recorded with their on-chain transaction, so no new counting is needed."
+    },
+    {
+      "id": "alert-held-royalty-wallet",
+      "title": "Alert contributors when a royalty waits for a wallet",
+      "status": "open",
+      "problem": "Contributors with a royalty waiting can't tell they need a wallet to receive it",
+      "cause": "The wallet reminder never mentions royalties and stays hidden for good after Later is tapped, so a held royalty can wait unclaimed.",
+      "kind": "feature",
+      "target": {
+        "metric": "Data royalty payouts confirmed on-chain",
+        "window_days": 30
+      },
+      "cta": "Alert when a royalty is held",
+      "change": "Send a phone alert that opens wallet setup, so contributors create one and get paid.",
+      "message": "Send contributors a phone alert when a royalty is held because they have no wallet yet, and have it open wallet setup. Right now the app only alerts once a royalty is paid, and the wallet reminder disappears for good after Later, so people with royalties waiting are never told. This is step alert-held-royalty-wallet in .lovable/north-star/next-steps.json.",
+      "context": "From the code: phone alerts already go out through the app's notification queue when a royalty is completed, and governance events; nothing alerts when a payout is held for a missing wallet. The no-wallet reminder says a wallet is needed to receive ETH, IDIA and USDC, with no royalty amount, and Later hides it on that device for good. Keep the alert free of identity and health details."
+    },
+    {
+      "id": "invite-first-contributors",
+      "title": "Personally invite a few people to start contributing",
+      "status": "open",
+      "why": "0 of 35 visits came from another website.",
+      "problem": "Visits arrive only directly, never from another website",
+      "cause": "Nothing points new people to the app from elsewhere, so the only contributors are people who already have it.",
+      "kind": "change",
+      "cta": "Invite first contributors",
+      "change": "Message people you know who track their health, so they install the app and connect their data.",
+      "message": "Help me personally invite my first few contributors: none of the 35 visits this week came from another website. Draft a short message I can send to people I know who track their health, asking them to install the app and connect their data, and ask me who I plan to send it to. This is step invite-first-contributors in .lovable/north-star/next-steps.json.",
+      "reports": [
+        "reports/User behaviour 2026-12-02.html"
+      ],
+      "context": "35 visits used the app from 25 Nov to 2 Dec, 0 of them from another website, 27 of 35 on phones. No marketing plan is saved yet. Follow the marketing skill: start with things that don't scale, such as a personal message to a handful of people."
+    }
+  ]
+}
