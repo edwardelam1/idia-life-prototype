@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ethers } from "ethers";
 import { MapPin, ExternalLink } from "lucide-react";
 import { PROTOCOL, REGISTRY_ABI } from "@/config/contracts";
+import { selectDisplayPools } from "./grantPoolLocations";
 
 // On-chain Source of Truth (Base Mainnet)
 const REGISTRY_ADDRESS = PROTOCOL.registry;
@@ -12,7 +13,7 @@ const BASE_NETWORK = { name: "base", chainId: 8453 };
 
 // Pre-seeded known deployment — guarantees zero UI stalling if registry reads fail.
 const KNOWN_POOLS: Record<string, string> = {
-  "Louisville, KY": "0x8a0D07b6133247B9d35010646A2E684cFd9875ce",
+  "Louisville-KY-US": "0x8a0D07b6133247B9d35010646A2E684cFd9875ce",
 };
 
 const USDC_ABI = ["function balanceOf(address account) view returns (uint256)"];
@@ -94,7 +95,7 @@ const LocalizedPoolsDisplay: React.FC = () => {
         const usdc = new ethers.Contract(USDC_ADDRESS, USDC_ABI, provider);
         const poolData: GrantPool[] = [];
 
-        for (const [location, address] of poolMap.entries()) {
+        for (const [location, address] of selectDisplayPools([...poolMap.entries()])) {
           console.log(`[BEGIN: React.GrantPools.BalanceRead] Reading USDC for ${location} at ${address}`);
           try {
             const balanceRaw: bigint = await usdc.balanceOf(address);
@@ -146,10 +147,6 @@ const LocalizedPoolsDisplay: React.FC = () => {
       </h2>
       <div className="flex gap-3 overflow-x-auto pb-1 -mx-4 px-4 snap-x snap-mandatory scrollbar-none">
         {pools.map((pool) => {
-          const parts = pool.location.split(",");
-          const city = parts[0]?.trim() || pool.location;
-          const state = parts[1]?.trim() || "";
-
           return (
             <button
               key={pool.address}
@@ -162,8 +159,7 @@ const LocalizedPoolsDisplay: React.FC = () => {
               className="flex flex-col justify-center items-start shrink-0 px-5 py-3 rounded-[1.25rem] bg-white border border-slate-200 dark:bg-slate-900/50 dark:border-slate-800 shadow-sm snap-start hover:scale-[1.02] hover:shadow-md active:scale-95 transition-all cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-primary/50"
             >
               <span className="text-xs font-black text-slate-800 dark:text-slate-100 flex items-center gap-1">
-                {city}
-                {state ? `, ${state}` : ""}
+                {pool.location}
                 <ExternalLink size={10} className="text-slate-400" />
               </span>
               <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-teal-600 dark:text-teal-400">
