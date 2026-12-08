@@ -3,6 +3,7 @@ import { getCachedUser } from "@/lib/authUser";
 import type { HealthDataResult } from '@/plugins/health';
 import { supabase } from '@/integrations/supabase/client';
 import { isNative, getPlatform } from './platform';
+import { quickSyncStart } from './healthSyncWindow';
 
 export interface HealthSyncResult { success: boolean; data?: HealthDataResult; error?: string; synced: boolean; }
 export interface HealthServiceStatus { available: boolean; permissionsGranted: boolean; platform: string; apiName: string; }
@@ -37,8 +38,8 @@ class HealthService {
   }
 
   async quickSync(acaHash?: string): Promise<HealthSyncResult> {
-    const s = new Date(Date.now() - 48 * 3600 * 1000);
-    return this.fetchAndSync(s, new Date(), true, acaHash);
+    const now = new Date();
+    return this.fetchAndSync(quickSyncStart(now), now, true, acaHash);
   }
 
   async getRecentRecords(limit = 10): Promise<any[]> {

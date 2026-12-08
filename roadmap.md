@@ -68,3 +68,7 @@
 - [ ] Life map phase 2: build one challenge clearing and bubble style after phase 1 visual approval
 
 - [x] Royalty push: $ USDC format, "Synapse Credit consumption", follow-up alert when second payout settles later
+
+- [x] Review repeated plan-change finding: live user_subscriptions enforces one row per user and contains no duplicates; no code change required.
+- [x] Rotate pending Liability Receipt attempts behind never-attempted sales without marking blocked receipts minted; 18 receipt tests and Deno check passed, schema verified, function deployed.
+- [x] Limit health quick sync to the current local day so steps, calories, and sleep are not saved as 48-hour totals; regression test and app build passed.

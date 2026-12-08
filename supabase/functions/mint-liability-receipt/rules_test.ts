@@ -2,6 +2,7 @@ import { assertEquals, assertNotEquals, assertRejects, assertThrows } from "http
 import { resolveBuyer, saleHashes, saleReceiptId } from "../_shared/liabilityReceipt.ts";
 import { getServiceKey, isServiceRequest, serviceClientOptions } from "../_shared/serviceKey.ts";
 import { validateQueueRequest } from "./request.ts";
+import { selectReceiptBatch } from "./queue.ts";
 
 Deno.test("existing scheduler metadata is accepted but cannot control mint arguments", () => {
   assertEquals(validateQueueRequest('{"source":"cron","limit":10,"recipient":"ignored"}'), undefined);
@@ -12,6 +13,27 @@ Deno.test("queue callback rejects non-object and malformed requests", () => {
 });
 Deno.test("queue callback bounds request size", () => {
   assertThrows(() => validateQueueRequest(JSON.stringify({ metadata: "x".repeat(8192) })), Error, "Request too large");
+});
+Deno.test("never-attempted receipts lead a bounded fair retry queue", async () => {
+  const calls: unknown[] = [];
+  const rows = [{ id: "sale-1" }];
+  const query = {
+    select() { return query; },
+    or() { return query; },
+    not() { return query; },
+    order(column: string, options: { ascending: boolean; nullsFirst?: boolean }) {
+      calls.push([column, options.ascending, options.nullsFirst]);
+      return query;
+    },
+    limit(value: number) { calls.push(value); return Promise.resolve({ data: rows, error: null }); },
+  };
+  const db = { from() { return query; } };
+  assertEquals(await selectReceiptBatch(db), rows);
+  assertEquals(calls, [
+    ["nft_mint_attempted_at", true, true],
+    ["settled_at", true, undefined],
+    10,
+  ]);
 });
 
 const buyerId = "00000000-0000-4000-8000-000000000001";

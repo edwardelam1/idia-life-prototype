@@ -8,6 +8,7 @@ import { createWalletClient, createPublicClient, http, isAddress } from "https:/
 import { getServiceKey, isServiceRequest, serviceClientOptions } from "../_shared/serviceKey.ts";
 import { UUID, resolveBuyer, saleHashes, saleReceiptId } from "../_shared/liabilityReceipt.ts";
 import { validateQueueRequest } from "./request.ts";
+import { selectReceiptBatch } from "./queue.ts";
 import { MintLog, RECEIPT_ABI, tokenIdFromLogs } from "./logs.ts";
 
 
@@ -37,14 +38,14 @@ serve(async (req) => {
     const rpc = Deno.env.get("ALCHEMY_BASE_RPC_URL") || Deno.env.get("BASE_RPC_URL") || "https://mainnet.base.org";
     const chain = createPublicClient({ chain: base, transport: http(rpc) });
     const wallet = createWalletClient({ account, chain: base, transport: http(rpc) });
-    const { data: sales, error } = await db.from("egress_logs")
-      .select("id, user_id, client_id, aca_record_references, metadata, settled_at")
-      .or("nft_minted.is.null,nft_minted.eq.false").not("settled_at", "is", null)
-      .order("settled_at", { ascending: true }).limit(10);
-    if (error) throw new Error("sale_query_failed");
+    const sales = await selectReceiptBatch(db);
     let minted = 0, skipped = 0, failed = 0;
     const save = async (id: string, done: boolean, note: string, mint?: { tokenId: bigint | null; txHash: string | null }) => {
-      const patch: Record<string, unknown> = { nft_minted: done, nft_mint_note: note };
+      const patch: Record<string, unknown> = {
+        nft_minted: done,
+        nft_mint_note: note,
+        nft_mint_attempted_at: new Date().toISOString(),
+      };
       if (mint) {
         patch.on_chain_status = "MINTED";
         if (mint.tokenId !== null) patch.nft_token_id = mint.tokenId.toString();
@@ -104,8 +105,10 @@ serve(async (req) => {
         const note = error instanceof Error && ["no_aca_records", "unresolved_aca_records"].includes(error.message)
           ? error.message : "buyer_mint_pending";
         // Do not erase another invocation's successful write-back.
-        const { error: noteError } = await db.from("egress_logs").update({ nft_mint_note: note })
-          .eq("id", sale.id).or("nft_minted.is.null,nft_minted.eq.false");
+        const { error: noteError } = await db.from("egress_logs").update({
+          nft_mint_note: note,
+          nft_mint_attempted_at: new Date().toISOString(),
+        }).eq("id", sale.id).or("nft_minted.is.null,nft_minted.eq.false");
         if (noteError) console.error("[LiabilityReceipt] Pending status write failed");
         failed++;
         console.error("[LiabilityReceipt] Sale remains pending", sale.id, note);

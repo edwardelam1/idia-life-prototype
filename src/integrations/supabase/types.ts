@@ -3462,6 +3462,7 @@ export type Database = {
           liability_token_hash: string | null
           manifest_hashes: string[] | null
           metadata: Json | null
+          nft_mint_attempted_at: string | null
           nft_mint_note: string | null
           nft_mint_tx_hash: string | null
           nft_minted: boolean | null
@@ -3502,6 +3503,7 @@ export type Database = {
           liability_token_hash?: string | null
           manifest_hashes?: string[] | null
           metadata?: Json | null
+          nft_mint_attempted_at?: string | null
           nft_mint_note?: string | null
           nft_mint_tx_hash?: string | null
           nft_minted?: boolean | null
@@ -3541,6 +3543,7 @@ export type Database = {
           liability_token_hash?: string | null
           manifest_hashes?: string[] | null
           metadata?: Json | null
+          nft_mint_attempted_at?: string | null
           nft_mint_note?: string | null
           nft_mint_tx_hash?: string | null
           nft_minted?: boolean | null
