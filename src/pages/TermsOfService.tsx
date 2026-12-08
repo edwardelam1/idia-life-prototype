@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Download, ShieldCheck, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
-import { REQUIRED_TOS_VERSION } from "@/config/consent";
+import { REQUIRED_TOS_VERSION, termsProfilePatch } from "@/config/consent";
 import { requireActiveSession } from "@/lib/authUser";
 
 const TOS_PDF_URL = "/legal/IDIA_Protocol_Terms_of_Service.pdf";
@@ -79,14 +79,33 @@ const TermsOfService = ({ embedded = false, onComplete }: { embedded?: boolean; 
       console.log("[END: TOS_FLOW.LogDeviceEvent] Event securely logged.");
 
       console.log("[BEGIN: TOS_FLOW.UpdateAuth] Stamping user metadata.");
+      const acceptedAt = new Date().toISOString();
       const { error: authError } = await supabase.auth.updateUser({
-        data: { tos_accepted_at: new Date().toISOString(), tos_version: REQUIRED_TOS_VERSION },
+        data: { tos_accepted_at: acceptedAt, tos_version: REQUIRED_TOS_VERSION },
       });
       if (authError) {
         console.error("🚨 [ERROR: TOS_FLOW.UpdateAuth] Metadata update rejected:", authError);
         throw new Error(`Auth metadata rejected: ${authError.message}`);
       }
       console.log("[END: TOS_FLOW.UpdateAuth] Auth Metadata Updated.");
+
+      console.log("[BEGIN: TOS_FLOW.MirrorProfile] Recording acceptance on profile.");
+      // Mirror without upsert; the Auth acceptance stamp remains authoritative.
+      try {
+        const { data: profile, error: profileLookupError } = await (supabase as any).from("profiles")
+          .select("id").eq("user_id", user.id).maybeSingle();
+        if (profileLookupError) throw profileLookupError;
+        if (!profile) {
+          console.warn("⚠️ [WARNING: TOS_FLOW.MirrorProfile] No profile row found; acceptance not mirrored.");
+        } else {
+          const { error: profileError } = await (supabase as any).from("profiles")
+            .update(termsProfilePatch(acceptedAt)).eq("id", profile.id).eq("user_id", user.id);
+          if (profileError) throw profileError;
+        }
+      } catch (e) {
+        console.warn("⚠️ [WARNING: TOS_FLOW.MirrorProfile] Profile mirror failed (Non-fatal):", e);
+      }
+      console.log("[END: TOS_FLOW.MirrorProfile] Profile step cleared.");
 
       console.log("[BEGIN: TOS_FLOW.MirrorRegistry] Mirroring consent_registry.");
       // Mirror without upsert; the Auth acceptance stamp remains authoritative.

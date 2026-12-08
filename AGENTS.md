@@ -19,3 +19,4 @@
 - Log APNs rejection status and documented reason codes only, never raw response bodies or exceptions; this keeps device tokens and signing details out of diagnostics.
 - Queue targeted pushes via database triggers into the service-only `push_notification_queue` and send them only from `push-dispatch`, which re-checks seats, votes, signatures and opt-in before delivery; this keeps alerts permission-scoped and avoids polling.
 - Persist Pro tier changes with a scoped SELECT then UPDATE/INSERT on `user_subscriptions` (unique per user) and broadcast `pro:tier-changed`; failed saves must not switch the local tier, so a user is never dropped back to an older tier.
+- Mirror each Terms acceptance onto the user's `profiles` row (scoped SELECT then UPDATE, non-fatal) right after the Auth stamp, using the same timestamp and version; Auth metadata stays authoritative for gating while the profile stays reportable.

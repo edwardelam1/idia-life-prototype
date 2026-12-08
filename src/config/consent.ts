@@ -31,6 +31,12 @@ export function nextConsentRoute(meta: ConsentMeta | null | undefined): ConsentG
   return null;
 }
 
+/** Profile columns mirroring an accepted Terms stamp; Auth metadata stays authoritative. */
+export function termsProfilePatch(acceptedAt: string, version: string = REQUIRED_TOS_VERSION) {
+  if (!isConsentTimestamp(acceptedAt)) throw new Error("Invalid Terms acceptance timestamp");
+  return { terms_accepted: true as const, terms_accepted_at: acceptedAt, terms_version: version };
+}
+
 function isConsentTimestamp(value: string | undefined): boolean {
   return typeof value === "string" && Number.isFinite(Date.parse(value));
 }
