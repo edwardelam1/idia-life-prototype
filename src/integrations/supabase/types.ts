@@ -14469,6 +14469,10 @@ export type Database = {
         Args: { lat: number; lng: number }
         Returns: string
       }
+      apple_health_zero_ingestion_sweep: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       apply_usdc_delta: {
         Args: {
           p_block_number?: number
