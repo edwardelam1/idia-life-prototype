@@ -17,6 +17,10 @@ export interface NotificationItem {
   description?: string;
   timestamp: number;
   read: boolean;
+  /** Stable identity for alerts that must appear once and be withdrawn later. */
+  key?: string;
+  /** Names the flow that tapping this notification opens. */
+  action?: string;
 }
 
 const STORAGE_KEY = "idia_notifications_v1";
@@ -73,7 +77,7 @@ function emit() {
 }
 
 export const notificationStore = {
-  add(level: NotificationLevel, title: string, description?: string) {
+  add(level: NotificationLevel, title: string, description?: string, extra?: { key?: string; action?: string }) {
     console.log(`🔔 [START: notificationStore.add] Ingesting new '${level}' notification`);
     const item: NotificationItem = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -82,8 +86,10 @@ export const notificationStore = {
       description,
       timestamp: Date.now(),
       read: false,
+      ...(extra?.key ? { key: extra.key } : {}),
+      ...(extra?.action ? { action: extra.action } : {}),
     };
-    items = [item, ...items].slice(0, MAX_ITEMS);
+    items = [item, ...(extra?.key ? items.filter((i) => i.key !== extra.key) : items)].slice(0, MAX_ITEMS);
     persist();
     emit();
     console.log(`🔔 [END: notificationStore.add] Notification ${item.id} successfully queued`);
@@ -114,6 +120,17 @@ export const notificationStore = {
     console.log("🔔 [END: notificationStore.remove] Item purged");
   },
   
+  hasKey(key: string): boolean {
+    return items.some((i) => i.key === key);
+  },
+
+  removeByKey(key: string) {
+    if (!items.some((i) => i.key === key)) return;
+    items = items.filter((i) => i.key !== key);
+    persist();
+    emit();
+  },
+
   getSnapshot(): NotificationItem[] {
     return items;
   },

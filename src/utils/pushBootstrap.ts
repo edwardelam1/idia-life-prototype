@@ -12,6 +12,7 @@
  * which respects Focus Mode / quiet hours.
  */
 
+import { APPLE_HEALTH_PUSH_CATEGORY, APPLE_HEALTH_TROUBLESHOOT_EVENT } from "@/lib/appleHealthSync";
 import { supabase } from "@/integrations/supabase/client";
 import { getCachedUser } from "@/lib/authUser";
 import { notify } from "@/lib/notify";
@@ -77,9 +78,15 @@ export function startPushBootstrap() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") void requestIOSRegistration();
   });
-  window.addEventListener("push:notification-tapped", () => {
+  window.addEventListener("push:notification-tapped", (e: Event) => {
     // The global consent host, not notification data, decides whether entry is permitted.
     window.dispatchEvent(new CustomEvent("app:foreground"));
+    const detail = (e as CustomEvent).detail;
+    const category = detail?.category ?? detail?.userInfo?.category;
+    if (category === APPLE_HEALTH_PUSH_CATEGORY) {
+      console.log("[PUSH_BOOT][TAP] Apple Health sync warning — opening troubleshooting");
+      window.dispatchEvent(new CustomEvent(APPLE_HEALTH_TROUBLESHOOT_EVENT));
+    }
   });
 
   // ── Android: Capacitor plugin ──

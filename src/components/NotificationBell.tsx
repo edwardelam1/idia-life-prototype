@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bell, Check, Trash2, Info, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -17,6 +17,8 @@ import {
   type NotificationItem,
 } from "@/stores/notificationStore";
 import { useProfile } from "@/hooks/useProfile";
+import AppleHealthTroubleshootDialog from "@/components/AppleHealthTroubleshootDialog";
+import { APPLE_HEALTH_TROUBLESHOOT_ACTION, APPLE_HEALTH_TROUBLESHOOT_EVENT } from "@/lib/appleHealthSync";
 
 const LEVEL_ICON: Record<NotificationItem["level"], typeof Info> = {
   info: Info,
@@ -50,6 +52,14 @@ const NotificationBell = () => {
   const alertsEnabled = preferences?.in_app_alerts !== false;
   const [selected, setSelected] = useState<NotificationItem | null>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
+  const [troubleshootOpen, setTroubleshootOpen] = useState(false);
+
+  // A tapped push alert asks for the same troubleshooting flow as the bell entry.
+  useEffect(() => {
+    const open = () => setTroubleshootOpen(true);
+    window.addEventListener(APPLE_HEALTH_TROUBLESHOOT_EVENT, open);
+    return () => window.removeEventListener(APPLE_HEALTH_TROUBLESHOOT_EVENT, open);
+  }, []);
 
   const DetailIcon = selected ? LEVEL_ICON[selected.level] : Info;
 
@@ -123,7 +133,8 @@ const NotificationBell = () => {
                       key={item.id}
                       className="px-3 py-2 hover:bg-muted/40 cursor-pointer active:scale-[0.99] transition"
                       onClick={() => {
-                        setSelected(item);
+                        if (item.action === APPLE_HEALTH_TROUBLESHOOT_ACTION) setTroubleshootOpen(true);
+                        else setSelected(item);
                         setPopoverOpen(false);
                       }}
                     >
@@ -193,6 +204,8 @@ const NotificationBell = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AppleHealthTroubleshootDialog open={troubleshootOpen} onOpenChange={setTroubleshootOpen} />
     </>
   );
 };

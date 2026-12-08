@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { generateACAHash } from "@/utils/acaGenerator";
 import { fireAppleHealthDataBurst } from "@/components/psychometric/confetti";
 import { IDIAHealth } from "@/plugins/health";
+import { buildAppleHealthSyncMessage, reportedProcessedCount } from "@/lib/appleHealthSync";
 
 interface AppleHealthModalProps {
   isOpen: boolean;
@@ -119,15 +120,23 @@ const AppleHealthModal = ({ isOpen, onClose, onComplete, existingConnection, onD
     if (!userId) return;
     const { data: row } = await supabase
       .from("data_connections")
-      .select("id")
+      .select("id, is_active, metadata")
       .eq("user_id", userId)
       .eq("connection_type", "apple_health")
       .limit(1);
     if (row && row.length > 0) {
-      await supabase
-        .from("data_connections")
-        .update({ is_active: true, last_sync_at: new Date().toISOString() })
-        .eq("id", row[0].id);
+      const nowIso = new Date().toISOString();
+      const patch: Record<string, unknown> = { is_active: true, last_sync_at: nowIso };
+      // Stamp the moment the link was switched on: the 24-hour "no data" check counts from here.
+      if (row[0].is_active !== true) {
+        const existing = row[0].metadata && typeof row[0].metadata === "object" ? (row[0].metadata as object) : {};
+        patch.metadata = { ...existing, activated_at: nowIso };
+      }
+      const { error } = await supabase.from("data_connections").update(patch).eq("id", row[0].id);
+      if (error) console.error(`🚨 [ERROR: React.ActivateConnection] Activation write failed: ${error.message}`);
+      else console.log(`[END: React.ActivateConnection] Connection ${row[0].id} active.`);
+    } else {
+      console.warn("[END: React.ActivateConnection] No Apple Health row found to activate.");
     }
   }, []);
 
@@ -262,7 +271,9 @@ const AppleHealthModal = ({ isOpen, onClose, onComplete, existingConnection, onD
         console.log(`[BEGIN: React.NativeCallback.Success] Native sync background process completed.`, serverResponse);
         if (syncSessionIdRef.current !== sessionId || !isMountedRef.current) return;
         clearAllTimers();
-        setSyncCount(serverResponse?.processed_count || 1);
+        const processed = reportedProcessedCount(serverResponse);
+        setSyncCount(processed);
+        console.log(`[INFO: React.NativeCallback.Success] processed_count=${processed} (as reported, never coerced).`);
 
         try {
           // 🚨 ACTIVATION LAST: device proved a real read — now flip the ledger active.
@@ -338,27 +349,20 @@ const AppleHealthModal = ({ isOpen, onClose, onComplete, existingConnection, onD
       }, 800);
 
       try {
-        const requestedDataTypesMap: Record<string, boolean> = {};
-        const requestedDataTypesArray: string[] = [];
-
-        selectedDataTypes.forEach((id) => {
-          requestedDataTypesMap[id] = true;
-          requestedDataTypesArray.push(id);
+        // force_full_window: the phone discards stale/empty anchors and pulls the full 48 hours.
+        const message = buildAppleHealthSyncMessage({
+          userId: currentUserId as string,
+          authToken: authSession?.access_token,
+          acaHash: hash,
+          sessionId,
+          dataTypes: Array.from(selectedDataTypes),
         });
 
         console.log(
-          `[ACTION: React.NativeDispatch] Dispatching request for ${requestedDataTypesArray.length} metrics.`,
+          `[BEGIN: React.NativeDispatch] user=${currentUserId} session=${sessionId} metrics=${message.requestedDataTypesArray.length} force_full_window=${message.force_full_window}`,
         );
-        webkit.messageHandlers.syncHealthData.postMessage({
-          action: "comprehensive_health_sync",
-          endpoint: `https://zxyngqciipcvveigrzqt.supabase.co/functions/v1/apple-health-sync?aca_hash_key=${hash}`,
-          user_id: currentUserId,
-          auth_token: authSession?.access_token,
-          aca_hash_key: hash,
-          sync_session_id: sessionId,
-          requestedDataTypes: requestedDataTypesMap,
-          requestedDataTypesArray: requestedDataTypesArray,
-        });
+        webkit.messageHandlers.syncHealthData.postMessage(message);
+        console.log(`[END: React.NativeDispatch] Request handed to the phone.`);
 
         // No artificial success timer: the modal resolves ONLY on the native
         // success/error callback, or when the server-side sync flips the
@@ -580,10 +584,8 @@ const AppleHealthModal = ({ isOpen, onClose, onComplete, existingConnection, onD
                 <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-2">
                   <Zap className="w-6 h-6 text-green-600" />
                 </div>
-                <h3 className="font-medium text-green-800 text-lg">Data Anchored!</h3>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Your Apple Health data blocks are flowing into the vault.
-                </p>
+                <h3 className="font-medium text-green-800 text-lg">Apple Health Connected</h3>
+                <p className="text-sm text-muted-foreground mt-1">Syncing your data in the background.</p>
               </div>
               <div className="flex space-x-3">
                 <Button variant="outline" className="flex-1" onClick={closeAndReset}>

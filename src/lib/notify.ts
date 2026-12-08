@@ -18,6 +18,10 @@ import { supabase } from "@/integrations/supabase/client";
 
 interface NotifyOptions {
   description?: string;
+  /** Stable identity so the entry can be shown once and withdrawn later. */
+  key?: string;
+  /** Flow opened when the entry is tapped in the bell. */
+  action?: string;
 }
 
 // In-memory cache of the current user's notification preferences. Refreshed
@@ -91,7 +95,7 @@ function fire(level: NotificationLevel, title: string, opts?: NotifyOptions) {
   const quiet = isInQuietHours();
 
   if (prefsCache.in_app_alerts) {
-    notificationStore.add(level, title, opts?.description);
+    notificationStore.add(level, title, opts?.description, { key: opts?.key, action: opts?.action });
   }
 
   // Focus Mode: suppress transient toast + chime, but keep history above.

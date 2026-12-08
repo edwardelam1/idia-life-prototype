@@ -77,6 +77,17 @@ Deno.serve(async (req) => {
 
 // Re-check permissions at send time so revoked seats or completed actions never alert.
 async function stillEligible(admin: any, item: any): Promise<boolean> {
+  if (item.category === "health_sync_warning") {
+    // Auto-resolve: never alert once the link is off or real records have arrived.
+    const { data: conn } = await admin.from("data_connections").select("is_active")
+      .eq("user_id", item.user_id).eq("connection_type", "apple_health").maybeSingle();
+    if (conn?.is_active !== true) return false;
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count, error } = await admin.from("staged_health_data").select("id", { count: "exact", head: true })
+      .eq("user_id", item.user_id).gte("created_at", since);
+    console.log("[PUSH_DISPATCH][HEALTH_WATCHDOG]", JSON.stringify({ rows_last_24h: count ?? null, checked: !error }));
+    return !error && (count ?? 0) === 0;
+  }
   if (!["vote_open", "endorse_needed", "escalation_ready"].includes(item.category)) return true;
   const { data: p } = await admin.from("dao_proposals").select("id,status,lifecycle_phase,committee_id")
     .eq("id", item.reference_id).maybeSingle();

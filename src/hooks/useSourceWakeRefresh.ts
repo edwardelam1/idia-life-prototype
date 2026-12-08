@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { checkAppleHealthIngestion } from '@/lib/appleHealthWatchdog';
 
 interface UseSourceWakeRefreshOptions {
   onRefreshComplete?: () => void;
@@ -51,6 +52,8 @@ export function useSourceWakeRefresh({
       }
 
       const userId = session.user.id;
+      // Verify (from real rows) that an active Apple Health link is actually delivering data.
+      void checkAppleHealthIngestion(userId);
       const storageKey = `idia_last_source_refresh_${userId}`;
       const now = Date.now();
       const lastRefreshStr = localStorage.getItem(storageKey);
