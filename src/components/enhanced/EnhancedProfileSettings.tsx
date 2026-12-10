@@ -11,6 +11,7 @@ import { useEnhancedProfile } from "@/hooks/useEnhancedProfile";
 import { useWalletBalance } from "@/hooks/useWalletBalance";
 import { Upload, Shield, Building, CreditCard } from "lucide-react";
 import BusinessMembershipPanel from "./BusinessMembershipPanel";
+import PhotoIdNameDialog from "./PhotoIdNameDialog";
 
 const cardHeader = "py-2 px-3";
 const cardTitle = "text-sm font-semibold flex items-center gap-2";
@@ -37,6 +38,7 @@ const EnhancedProfileSettings: React.FC = () => {
     setSelectedInterests(interests ? interests.map((i) => i.id) : []);
   }, [interests]);
   const [, setAvatarFile] = useState<File | null>(null);
+  const [nameDialogOpen, setNameDialogOpen] = useState(false);
 
   // 1. Setup matching cache-busting state
   const [avatarHash, setAvatarHash] = useState(Date.now());
@@ -187,6 +189,14 @@ const EnhancedProfileSettings: React.FC = () => {
               <p className="text-sm font-medium">
                 {profile.first_name} {profile.last_name}
               </p>
+              <Button
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs"
+                onClick={() => setNameDialogOpen(true)}
+              >
+                Change with photo ID
+              </Button>
             </div>
             <div>
               <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Email</p>
@@ -207,6 +217,13 @@ const EnhancedProfileSettings: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
+      <PhotoIdNameDialog
+        open={nameDialogOpen}
+        onOpenChange={setNameDialogOpen}
+        currentFirstName={profile.first_name || ""}
+        currentLastName={profile.last_name || ""}
+      />
 
       {/* Verification & Trust (merged) */}
       <Card>

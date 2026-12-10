@@ -98,3 +98,6 @@ verify_jwt = false
 
 [functions.dao-hat-eligibility]
 verify_jwt = false
+
+[functions.validate-id-name]
+verify_jwt = false
