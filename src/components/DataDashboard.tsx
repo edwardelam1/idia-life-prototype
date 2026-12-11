@@ -30,6 +30,9 @@ import usdcLogo from "@/assets/usdc-logo.jpg.asset.json";
 import { useSourceWakeRefresh } from "@/hooks/useSourceWakeRefresh";
 import { useAppleHealthBridge } from "@/hooks/useAppleHealthBridge";
 import BiometricConsentOverlay from "@/components/data/BiometricConsentOverlay";
+import { VirtuousCycleImpactDialog, VirtuousCyclesTab } from "@/components/enhanced/VirtuousCycles";
+import { useVirtuousCycles } from "@/hooks/useVirtuousCycles";
+import { IMPACT_REQUEST_EVENT, consumeImpactRequest, type ImpactRequest } from "@/lib/virtuousCycles";
 
 const supabase: any = typedSupabase;
 
@@ -58,6 +61,20 @@ const DataDashboard = () => {
   const [showNestModal, setShowNestModal] = useState(false);
 
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<string>("connections");
+  const virtuousCycles = useVirtuousCycles();
+  const [impactRequest, setImpactRequest] = useState<ImpactRequest | null>(null);
+
+  // A tapped payout notification (or a payout receipt) asks for that payout's impact.
+  useEffect(() => {
+    const open = () => {
+      const request = consumeImpactRequest();
+      if (request) setImpactRequest(request);
+    };
+    open();
+    window.addEventListener(IMPACT_REQUEST_EVENT, open);
+    return () => window.removeEventListener(IMPACT_REQUEST_EVENT, open);
+  }, []);
   const [acaRecords, setAcaRecords] = useState<any[]>([]);
   const [ingestionBusy, setIngestionBusy] = useState(false);
   const [consentOverlayDismissed, setConsentOverlayDismissed] = useState(false);
@@ -595,13 +612,16 @@ const DataDashboard = () => {
           </CardContent>
         </Card>
       )}
-      <Tabs defaultValue="connections" className="w-full">
-        <TabsList className="grid grid-cols-2 w-full bg-muted/20 shrink-0">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid grid-cols-[1fr_1fr_1.4fr] w-full bg-muted/20 shrink-0">
           <TabsTrigger value="connections" className="text-[11px] px-1">
             Connections
           </TabsTrigger>
           <TabsTrigger value="audit" className="text-[11px] px-1">
             Transactions
+          </TabsTrigger>
+          <TabsTrigger value="virtuous-cycles" className="text-[11px] px-1">
+            Virtuous Cycles
           </TabsTrigger>
         </TabsList>
 
@@ -792,7 +812,28 @@ const DataDashboard = () => {
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="virtuous-cycles" className="mt-4">
+          <VirtuousCyclesTab
+            impacts={virtuousCycles.impacts}
+            loading={virtuousCycles.loading}
+            error={virtuousCycles.error}
+            onOpen={(impact) => setImpactRequest({ reference: impact.reference_id })}
+          />
+        </TabsContent>
       </Tabs>
+
+      <VirtuousCycleImpactDialog
+        request={impactRequest}
+        impacts={virtuousCycles.impacts}
+        impactsLoading={virtuousCycles.loading}
+        userId={virtuousCycles.userId}
+        onClose={() => setImpactRequest(null)}
+        onViewAll={() => {
+          setImpactRequest(null);
+          setActiveTab("virtuous-cycles");
+        }}
+      />
 
       <AppleHealthModal
         isOpen={showAppleHealthModal}

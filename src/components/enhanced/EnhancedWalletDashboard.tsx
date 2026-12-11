@@ -27,15 +27,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { AUTHORIZE_STAGE_LABEL } from "@/lib/authorizeStages";
 import SendRequestModal from "../SendRequestModal";
-import { VirtuousCycleImpactDialog, VirtuousCyclesTab } from "./VirtuousCycles";
-import { useVirtuousCycles } from "@/hooks/useVirtuousCycles";
-import {
-  IMPACT_REQUEST_EVENT,
-  consumeImpactRequest,
-  payoutReference,
-  requestImpactDetail,
-  type ImpactRequest,
-} from "@/lib/virtuousCycles";
+import { payoutReference, requestImpactDetail } from "@/lib/virtuousCycles";
 import PaymentTrigger from "../PaymentTrigger";
 import { useChainReceiveWatcher, type ChainReceipt } from "@/hooks/useChainReceiveWatcher";
 import {
@@ -369,19 +361,6 @@ const EnhancedWalletDashboard: React.FC = () => {
   const [isCopying, setIsCopying] = useState(false);
   const [synapseCredits, setSynapseCredits] = useState<number>(0);
   const [activeTab, setActiveTab] = useState<string>("overview");
-  const virtuousCycles = useVirtuousCycles();
-  const [impactRequest, setImpactRequest] = useState<ImpactRequest | null>(null);
-
-  // A tapped payout notification (or a payout receipt) asks for that payout's impact.
-  useEffect(() => {
-    const open = () => {
-      const request = consumeImpactRequest();
-      if (request) setImpactRequest(request);
-    };
-    open();
-    window.addEventListener(IMPACT_REQUEST_EVENT, open);
-    return () => window.removeEventListener(IMPACT_REQUEST_EVENT, open);
-  }, []);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
 
   useEffect(() => {
@@ -965,15 +944,12 @@ const EnhancedWalletDashboard: React.FC = () => {
   return (
     <div className="h-full flex flex-col gap-4 overflow-hidden">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0">
-        <TabsList className="grid grid-cols-[1fr_1fr_1.5fr_1fr] w-full bg-muted/20 shrink-0">
+        <TabsList className="grid grid-cols-3 w-full bg-muted/20 shrink-0">
           <TabsTrigger value="overview" className="text-[11px] px-1">
             Overview
           </TabsTrigger>
           <TabsTrigger value="transactions" className="text-[11px] px-1">
             History
-          </TabsTrigger>
-          <TabsTrigger value="virtuous-cycles" className="text-[11px] px-1">
-            Virtuous Cycles
           </TabsTrigger>
           <TabsTrigger value="security" className="text-[11px] px-1">
             Security
@@ -1252,21 +1228,6 @@ const EnhancedWalletDashboard: React.FC = () => {
                 })}
               </div>
             )}
-          </div>
-        </TabsContent>
-
-        {/* ═══ VIRTUOUS CYCLES TAB ═══ */}
-        <TabsContent value="virtuous-cycles" className="flex-1 min-h-0 overflow-hidden mt-2">
-          <div
-            className="h-full overflow-y-auto no-scrollbar pr-1 pb-24"
-            style={{ WebkitOverflowScrolling: "touch" }}
-          >
-            <VirtuousCyclesTab
-              impacts={virtuousCycles.impacts}
-              loading={virtuousCycles.loading}
-              error={virtuousCycles.error}
-              onOpen={(impact) => setImpactRequest({ reference: impact.reference_id })}
-            />
           </div>
         </TabsContent>
 
@@ -1585,18 +1546,6 @@ const EnhancedWalletDashboard: React.FC = () => {
           </div>
         </TabsContent>
       </Tabs>
-
-      <VirtuousCycleImpactDialog
-        request={impactRequest}
-        impacts={virtuousCycles.impacts}
-        impactsLoading={virtuousCycles.loading}
-        userId={virtuousCycles.userId}
-        onClose={() => setImpactRequest(null)}
-        onViewAll={() => {
-          setImpactRequest(null);
-          setActiveTab("virtuous-cycles");
-        }}
-      />
 
       {/* --- AUDIT RECEIPT POP-UP (ACCESSIBILITY FIXED) --- */}
       <Dialog open={!!selectedTransaction} onOpenChange={(open) => !open && setSelectedTransaction(null)}>

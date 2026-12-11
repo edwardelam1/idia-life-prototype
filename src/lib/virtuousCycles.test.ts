@@ -39,7 +39,7 @@ test("payout amounts never round a real payout to $0.00", () => {
   assert.equal(formatPayout(null), null);
 });
 
-test("an impact request is held until the wallet takes it, once", () => {
+test("an impact request is held until the Data page takes it, once", () => {
   requestImpactDetail({ ledgerId: "abc" });
   assert.deepEqual(consumeImpactRequest(), { ledgerId: "abc" });
   assert.equal(consumeImpactRequest(), null);

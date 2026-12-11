@@ -20,13 +20,13 @@ export interface VirtuousCycleImpact {
   created_at: string;
 }
 
-/** Asks the wallet to show one payout's impact, by sale reference or payout ledger row. */
+/** Asks the Data page to show one payout's impact, by sale reference or payout ledger row. */
 export interface ImpactRequest {
   reference?: string | null;
   ledgerId?: string | null;
 }
 
-export const IMPACT_REQUEST_EVENT = "wallet:open-virtuous-cycle";
+export const IMPACT_REQUEST_EVENT = "data:open-virtuous-cycle";
 /** Push category the payout alert is sent with. */
 export const PAYOUT_PUSH_CATEGORY = "royalty";
 
@@ -75,7 +75,7 @@ export function formatPayout(amount: number | string | null | undefined): string
   return `$${value.toFixed(value > 0 && value < 0.01 ? 4 : 2)}`;
 }
 
-// A request can arrive before the wallet is on screen, so it waits here until the wallet takes it.
+// A request can arrive before the Data page is on screen, so it waits here until that page takes it.
 let pending: ImpactRequest | null = null;
 
 export function requestImpactDetail(request: ImpactRequest) {

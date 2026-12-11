@@ -89,7 +89,7 @@ export function startPushBootstrap() {
       window.dispatchEvent(new CustomEvent(APPLE_HEALTH_TROUBLESHOOT_EVENT));
     }
     if (category === PAYOUT_PUSH_CATEGORY) {
-      // The payout alert carries its ledger row; the wallet shows that payout's impact.
+      // The payout alert carries its ledger row; the Data page shows that payout's impact.
       const ledgerId = detail?.reference_id ?? detail?.userInfo?.reference_id;
       console.log("[PUSH_BOOT][TAP] Payout — opening Virtuous Cycle impact");
       requestImpactDetail({ ledgerId: typeof ledgerId === "string" ? ledgerId : null });

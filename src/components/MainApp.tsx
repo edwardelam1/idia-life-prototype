@@ -75,11 +75,11 @@ const MainApp = () => {
     prevTabRef.current = activeTab;
   }, [activeTab, royaltyInfoKey, showWelcome, profileLoading]);
 
-  // A payout's impact lives in the wallet, so a request for one brings the wallet forward.
+  // A payout's impact lives on the Data page, so a request for one brings that page forward.
   useEffect(() => {
-    const openWallet = () => setActiveTab("wallet");
-    window.addEventListener(IMPACT_REQUEST_EVENT, openWallet);
-    return () => window.removeEventListener(IMPACT_REQUEST_EVENT, openWallet);
+    const openData = () => setActiveTab("data");
+    window.addEventListener(IMPACT_REQUEST_EVENT, openData);
+    return () => window.removeEventListener(IMPACT_REQUEST_EVENT, openData);
   }, []);
 
   useEffect(() => {
