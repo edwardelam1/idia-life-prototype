@@ -72,3 +72,6 @@
 - [x] Review repeated plan-change finding: live user_subscriptions enforces one row per user and contains no duplicates; no code change required.
 - [x] Rotate pending Liability Receipt attempts behind never-attempted sales without marking blocked receipts minted; 18 receipt tests and Deno check passed, schema verified, function deployed.
 - [x] Limit health quick sync to the current local day so steps, calories, and sleep are not saved as 48-hour totals; regression test and app build passed.
+
+- [x] Virtuous Cycles: third wallet tab listing the signed-in user's rows from the Hub-written `virtuous_cycle_impacts` table (live), impact detail view from a tapped payout notification or payout receipt. Five rule tests passed; list, detail and empty state checked in a test browser with sample cards.
+- [ ] Verify Virtuous Cycles with a real signed-in account, a real Hub purchase and a tapped payout push on iPhone — the table has no rows yet and no session is available here; the iOS shell must forward `category` and `reference_id` on tap.

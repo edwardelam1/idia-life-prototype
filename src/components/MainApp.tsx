@@ -20,6 +20,7 @@ import RoyaltyInfoModal from "./RoyaltyInfoModal";
 import { IDIA_PAY_RELEASE_DATE } from "@/config/release";
 import { useIdentityViewport } from "./security/IdentityViewport";
 import { usePendingWelcome } from "@/hooks/usePendingWelcome";
+import { IMPACT_REQUEST_EVENT } from "@/lib/virtuousCycles";
 
 const MainApp = () => {
   const identityVerified = useIdentityViewport();
@@ -73,6 +74,13 @@ const MainApp = () => {
     }
     prevTabRef.current = activeTab;
   }, [activeTab, royaltyInfoKey, showWelcome, profileLoading]);
+
+  // A payout's impact lives in the wallet, so a request for one brings the wallet forward.
+  useEffect(() => {
+    const openWallet = () => setActiveTab("wallet");
+    window.addEventListener(IMPACT_REQUEST_EVENT, openWallet);
+    return () => window.removeEventListener(IMPACT_REQUEST_EVENT, openWallet);
+  }, []);
 
   useEffect(() => {
     const handleShowRoyaltyInfo = () => setShowRoyaltyInfo(true);
