@@ -14912,6 +14912,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      health_data_quality_score: { Args: { p_payload: Json }; Returns: number }
       http: {
         Args: { request: Database["public"]["CompositeTypes"]["http_request"] }
         Returns: Database["public"]["CompositeTypes"]["http_response"]
