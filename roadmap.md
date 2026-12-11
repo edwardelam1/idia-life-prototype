@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] Alexa data source: tables, five backend functions, Data page tile + connection screen, /alexa-callback page, app-link file, sale-pipeline staging. Nine rule tests passed; functions deployed and report missing secrets; screens checked signed-out.
+- [ ] Verify a real Alexa link, voice check-in and reminder sync end to end — needs the Amazon skill, secrets and a published app.
+- [ ] Alexa secrets and Amazon developer console setup — waits on the user's Alexa developer account.
+- [ ] Alexa Swift updates in ContentView and Associated Domains — user applies in Xcode.
+
 - [x] Defer password-login welcome until visible MainApp after verification, consent, and onboarding; clear on sign-out and prevent duplicate/account-mismatched notifications.
 - [ ] Verify password login → MFA → consent → one welcome on a real signed-in account — user-managed authentication prevents obtaining a session here.
 

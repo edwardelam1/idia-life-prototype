@@ -21,6 +21,8 @@ import RecoveryPhrase from "./pages/RecoveryPhrase";
 import TermsOfService from "./pages/TermsOfService";
 import AuthorityOfRecord from "./pages/AuthorityOfRecord";
 import AgeVerification from "./pages/AgeVerification";
+import AlexaCallback from "./pages/AlexaCallback";
+import { parseAlexaCallback, publishAlexaCallback } from "@/lib/alexaLinking";
 
 // NFC PAYMENT IMPORTS
 import { usePaymentDeepLink } from "@/hooks/usePaymentDeepLink";
@@ -191,6 +193,19 @@ const App = () => {
             return;
           }
 
+          // ── Alexa returns from the system browser: close it and finish linking ──
+          if (url.startsWith("idialife://alexa-callback")) {
+            console.log("[DeepLink] Alexa callback received, closing system browser");
+            try {
+              const { Browser } = await import("@capacitor/browser");
+              await Browser.close();
+            } catch (closeError) {
+              console.warn("[DeepLink] Browser.close failed", closeError);
+            }
+            publishAlexaCallback({ ...parseAlexaCallback(url), source: "android_deep_link" });
+            return;
+          }
+
           const fragmentIndex = url.indexOf("#");
           if (fragmentIndex === -1) {
             console.log("[DeepLink] No URL fragment, ignoring");
@@ -249,6 +264,8 @@ const App = () => {
             <Routes>
               <Route path="/auth" element={session ? <Navigate to="/" replace /> : <Auth />} />
               <Route path="/" element={<Index />} />
+              {/* Amazon returns here; reachable signed out because the sign-in can run in a system browser */}
+              <Route path="/alexa-callback" element={<AlexaCallback />} />
               <Route path="/dashboard" element={session ? <ConsentGate><Index /></ConsentGate> : <Navigate to="/auth" replace />} />
 
               {/* Consent screens are reachable while signed-in without the gate — they're the gate targets */}

@@ -398,6 +398,181 @@ export type Database = {
           },
         ]
       }
+      alexa_connections: {
+        Row: {
+          access_token_expires_at: string | null
+          access_token_hash: string | null
+          alexa_api_endpoint: string | null
+          alexa_user_id_enc: string | null
+          alexa_user_id_hash: string | null
+          created_at: string
+          last_error: string | null
+          last_sync_requested_at: string | null
+          last_synced_at: string | null
+          platform_guid: string
+          refresh_token_hash: string | null
+          reminders_permission_granted: boolean
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token_expires_at?: string | null
+          access_token_hash?: string | null
+          alexa_api_endpoint?: string | null
+          alexa_user_id_enc?: string | null
+          alexa_user_id_hash?: string | null
+          created_at?: string
+          last_error?: string | null
+          last_sync_requested_at?: string | null
+          last_synced_at?: string | null
+          platform_guid: string
+          refresh_token_hash?: string | null
+          reminders_permission_granted?: boolean
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token_expires_at?: string | null
+          access_token_hash?: string | null
+          alexa_api_endpoint?: string | null
+          alexa_user_id_enc?: string | null
+          alexa_user_id_hash?: string | null
+          created_at?: string
+          last_error?: string | null
+          last_sync_requested_at?: string | null
+          last_synced_at?: string | null
+          platform_guid?: string
+          refresh_token_hash?: string | null
+          reminders_permission_granted?: boolean
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      alexa_oauth_codes: {
+        Row: {
+          auth_code_hash: string
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          platform_guid: string
+          redirect_uri: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth_code_hash: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          platform_guid: string
+          redirect_uri: string
+          user_id: string
+        }
+        Update: {
+          auth_code_hash?: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          platform_guid?: string
+          redirect_uri?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      alexa_oauth_states: {
+        Row: {
+          code_verifier: string
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          platform_guid: string
+          state: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_verifier: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          platform_guid: string
+          state: string
+          user_id: string
+        }
+        Update: {
+          code_verifier?: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          platform_guid?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      alexa_telemetry_events: {
+        Row: {
+          adherence_status: string | null
+          alert_token_hash: string | null
+          completion_delta_sec: number | null
+          context_tag: string | null
+          created_at: string
+          event_dedupe_hash: string
+          event_source: string
+          iana_timezone: string | null
+          id: string
+          metric_value: number | null
+          platform_guid: string
+          recorded_at: string
+          recurrence_freq: string | null
+          routine_category: string | null
+          telemetry_type: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          adherence_status?: string | null
+          alert_token_hash?: string | null
+          completion_delta_sec?: number | null
+          context_tag?: string | null
+          created_at?: string
+          event_dedupe_hash: string
+          event_source: string
+          iana_timezone?: string | null
+          id?: string
+          metric_value?: number | null
+          platform_guid: string
+          recorded_at: string
+          recurrence_freq?: string | null
+          routine_category?: string | null
+          telemetry_type?: string | null
+          user_id: string
+        }
+        Update: {
+          adherence_status?: string | null
+          alert_token_hash?: string | null
+          completion_delta_sec?: number | null
+          context_tag?: string | null
+          created_at?: string
+          event_dedupe_hash?: string
+          event_source?: string
+          iana_timezone?: string | null
+          id?: string
+          metric_value?: number | null
+          platform_guid?: string
+          recorded_at?: string
+          recurrence_freq?: string | null
+          routine_category?: string | null
+          telemetry_type?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       api_keys: {
         Row: {
           created_at: string | null

@@ -16,6 +16,11 @@ import AndroidHealthModal from "./AndroidHealthModal";
 import FordConnectionModal from "./FordConnectionModal";
 import StravaConnectionModal from "./StravaConnectionModal";
 import NestConnectionModal from "./NestConnectionModal";
+import AlexaConnectionModal from "./AlexaConnectionModal";
+import alexaLogo from "@/assets/alexa-logo.svg";
+import { alexaEnabled } from "@/config/featureFlags";
+import { useAlexaLinkCallback } from "@/hooks/useAlexaLinkCallback";
+import { alexaFailureMessage } from "@/lib/alexaLinking";
 import nestLogoAsset from "@/assets/nest-logo.png.asset.json";
 import googleHealthLogoAsset from "@/assets/google-health-logo.png.asset.json";
 import { InfiniteCarousel } from "@/components/ui/infinite-carousel";
@@ -59,6 +64,7 @@ const DataDashboard = () => {
   const [showFordModal, setShowFordModal] = useState(false);
   const [showStravaModal, setShowStravaModal] = useState(false);
   const [showNestModal, setShowNestModal] = useState(false);
+  const [showAlexaModal, setShowAlexaModal] = useState(false);
 
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("connections");
@@ -180,6 +186,44 @@ const DataDashboard = () => {
     }
     fetchConnections();
   }, []);
+
+  // Alexa: the web return lands here with ?alexa=success|error
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const alexaStatus = params.get("alexa");
+    if (!alexaStatus) return;
+
+    const reason = params.get("reason");
+    params.delete("alexa");
+    params.delete("reason");
+    const cleaned = `${window.location.pathname}${params.toString() ? `?${params}` : ""}`;
+    window.history.replaceState({}, "", cleaned);
+
+    if (alexaStatus === "success") {
+      toast({ title: "Alexa Linked!", description: "Routine adherence and voice check-ins are now active." });
+    } else {
+      toast({
+        title: "Alexa connection failed",
+        description: alexaFailureMessage(reason ?? undefined),
+        variant: "destructive",
+      });
+    }
+    fetchConnections();
+  }, []);
+
+  // Alexa: the iOS shell and the Android deep link report the return as an event.
+  useAlexaLinkCallback((result) => {
+    if (result.ok) {
+      toast({ title: "Alexa Linked!", description: "Routine adherence and voice check-ins are now active." });
+    } else {
+      toast({
+        title: "Alexa connection failed",
+        description: alexaFailureMessage(result.reason),
+        variant: "destructive",
+      });
+    }
+    fetchConnections();
+  });
 
   const fetchAcaRecords = async () => {
     if (!currentUserId) return;
@@ -418,6 +462,7 @@ const DataDashboard = () => {
     if (c.connection_type === "ford") return true;
     if (c.connection_type === "strava") return true;
     if (c.connection_type === "nest") return true;
+    if (c.connection_type === "alexa") return alexaEnabled();
     return false;
   });
 
@@ -437,6 +482,7 @@ const DataDashboard = () => {
   const hasFord = getConnectionStatus("ford");
   const hasStrava = getConnectionStatus("strava");
   const hasNest = getConnectionStatus("nest");
+  const hasAlexa = getConnectionStatus("alexa");
 
   const availableSources = [
     !hasHealth && {
@@ -523,6 +569,30 @@ const DataDashboard = () => {
           </div>
           <p className="text-[10px] font-bold mt-2 uppercase tracking-wider text-muted-foreground text-center">Nest</p>
           <p className="text-[9px] text-muted-foreground/70 mt-0.5 text-center">Home & Climate</p>
+        </div>
+      ),
+    },
+    alexaEnabled() && !hasAlexa && {
+      name: "Alexa",
+      content: (
+        <div
+          className="flex flex-col items-center cursor-pointer group"
+          role="button"
+          tabIndex={0}
+          aria-label="Connect Alexa"
+          onClick={() => setShowAlexaModal(true)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              setShowAlexaModal(true);
+            }
+          }}
+        >
+          <div className="w-16 h-16 rounded-full overflow-hidden bg-background shadow-sm border border-border transition-all group-hover:scale-105 flex items-center justify-center">
+            <img src={alexaLogo} alt="Alexa" className="w-8 h-8 object-contain" />
+          </div>
+          <p className="text-[10px] font-bold mt-2 uppercase tracking-wider text-muted-foreground text-center">Alexa</p>
+          <p className="text-[9px] text-muted-foreground/70 mt-0.5 text-center">Routines & Check-Ins</p>
         </div>
       ),
     },
@@ -695,6 +765,7 @@ const DataDashboard = () => {
                       else if (connection.connection_type === "ford") setShowFordModal(true);
                       else if (connection.connection_type === "strava") setShowStravaModal(true);
                       else if (connection.connection_type === "nest") setShowNestModal(true);
+                      else if (connection.connection_type === "alexa") setShowAlexaModal(true);
                     }}
                     onKeyDown={(event) => {
                       if (event.key !== "Enter" && event.key !== " ") return;
@@ -704,6 +775,7 @@ const DataDashboard = () => {
                       else if (connection.connection_type === "ford") setShowFordModal(true);
                       else if (connection.connection_type === "strava") setShowStravaModal(true);
                       else if (connection.connection_type === "nest") setShowNestModal(true);
+                      else if (connection.connection_type === "alexa") setShowAlexaModal(true);
                     }}
                   >
                     <div className="relative">
@@ -726,6 +798,9 @@ const DataDashboard = () => {
                         )}
                         {connection.connection_type === "nest" && (
                           <img src={nestLogo} alt="Nest" className="w-8 h-8 object-contain" />
+                        )}
+                        {connection.connection_type === "alexa" && (
+                          <img src={alexaLogo} alt="Alexa" className="w-8 h-8 object-contain" />
                         )}
                       </div>
                       <div className="absolute -top-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full border-2 border-background flex items-center justify-center">
@@ -884,6 +959,21 @@ const DataDashboard = () => {
         onDisconnect={async () => {
           await fetchConnections();
           setShowStravaModal(false);
+        }}
+      />
+
+      <AlexaConnectionModal
+        isOpen={showAlexaModal}
+        onClose={() => setShowAlexaModal(false)}
+        onComplete={async () => {
+          await fetchConnections();
+          await fetchAcaRecords();
+          setShowAlexaModal(false);
+        }}
+        existingConnection={getConnectionStatus("alexa")}
+        onDisconnect={async () => {
+          await fetchConnections();
+          setShowAlexaModal(false);
         }}
       />
 

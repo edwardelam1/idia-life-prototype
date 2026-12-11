@@ -25,3 +25,4 @@
 - Score health records only in `health_data_quality_score(payload)`, applied by the `tr_score_staged_health_quality` trigger on `staged_health_data`; every insert path gets the same source-based score and no writer sets its own.
 
 - Read Virtuous Cycle impacts only from the Hub-written `virtuous_cycle_impacts` table via `useVirtuousCycles` (owner-filtered, realtime INSERT); Life never derives impacts or copy itself, and payout taps resolve the sale reference with `payoutReference` and open through `requestImpactDetail`; this keeps Life and the Hub showing identical impacts.
+- Resolve Alexa callers only from the opaque IDIA token or the hashed Amazon account in `alexa-skill-webhook`; keep request verification in its `verify.ts` and Zero-PII rules in `normalize.ts`, never store or log reminder text, tokens or Amazon ids, and request out-of-session pulls through `alexa-sync` skill messages; Amazon only issues a reminders token inside a skill request.

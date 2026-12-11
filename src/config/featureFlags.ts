@@ -17,3 +17,6 @@
 import { isAndroid } from "@/services/platform";
 
 export const nfcEnabled = (): boolean => !isAndroid();
+
+/** Amazon Alexa as a data source (routine adherence + voice check-ins). */
+export const alexaEnabled = (): boolean => true;

@@ -5,6 +5,7 @@
 //       nest           -> nest-sync            (Google SDM REST pull)
 //       ford           -> ford-vehicle-data    (FordConnect REST pull)
 //       strava         -> ingest-strava-data   ({ pull: true })
+//       alexa          -> alexa-sync           (asks the skill for a reminders pull)
 //       apple_health   -> device wake request  (readings live on the phone)
 //       health_connect -> device wake request
 //
@@ -34,6 +35,7 @@ const PULL_DISPATCH: Record<string, { fn: string; body: (userId: string) => Reco
   nest: { fn: "nest-sync", body: (user_id) => ({ user_id, trigger: "scheduled_refresh" }) },
   ford: { fn: "ford-vehicle-data", body: (user_id) => ({ user_id }) },
   strava: { fn: "ingest-strava-data", body: (user_id) => ({ pull: true, user_id }) },
+  alexa: { fn: "alexa-sync", body: (user_id) => ({ user_id, trigger: "scheduled_refresh" }) },
 };
 
 const DEVICE_SOURCES = new Set(["apple_health", "health_connect"]);

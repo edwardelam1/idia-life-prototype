@@ -40,3 +40,8 @@ export function termsProfilePatch(acceptedAt: string, version: string = REQUIRED
 function isConsentTimestamp(value: string | undefined): boolean {
   return typeof value === "string" && Number.isFinite(Date.parse(value));
 }
+
+/** Consent scopes recorded in the audit artifact when Alexa is connected. */
+export const ALEXA_SOURCE_ID = "alexa";
+export const ALEXA_CONSENT_SCOPES = ["DATA_CONNECTION", "ROUTINE_ADHERENCE", "VOICE_CHECKINS", "OAUTH_AUTHORIZATION"];
+export const ALEXA_REVOKE_SCOPES = ["DATA_CONNECTION_REVOKE", "ROUTINE_ADHERENCE", "VOICE_CHECKINS"];

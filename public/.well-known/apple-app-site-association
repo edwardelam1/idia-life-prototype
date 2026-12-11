@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["3TBCVWS75W.com.idiadata.LovableHealthWrapper"],
+        "components": [
+          { "/": "/alexa-callback*", "comment": "Alexa App-to-App Account Linking return path" }
+        ]
+      }
+    ]
+  }
+}

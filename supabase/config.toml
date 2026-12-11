@@ -101,3 +101,18 @@ verify_jwt = false
 
 [functions.validate-id-name]
 verify_jwt = false
+
+[functions.alexa-oauth-start]
+verify_jwt = false
+
+[functions.alexa-oauth-callback]
+verify_jwt = false
+
+[functions.alexa-oauth-token]
+verify_jwt = false
+
+[functions.alexa-skill-webhook]
+verify_jwt = false
+
+[functions.alexa-sync]
+verify_jwt = false
