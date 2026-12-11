@@ -12580,6 +12580,52 @@ export type Database = {
         }
         Relationships: []
       }
+      virtuous_cycle_impacts: {
+        Row: {
+          buyer_industries: string[]
+          buyer_role: string | null
+          buyer_type: string
+          created_at: string
+          data_category: string
+          id: string
+          impact_summary: string
+          intent_type: string | null
+          payout_amount: number | null
+          potential_uses: string[]
+          reference_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_industries?: string[]
+          buyer_role?: string | null
+          buyer_type?: string
+          created_at?: string
+          data_category?: string
+          id?: string
+          impact_summary: string
+          intent_type?: string | null
+          payout_amount?: number | null
+          potential_uses?: string[]
+          reference_id: string
+          user_id: string
+        }
+        Update: {
+          buyer_industries?: string[]
+          buyer_role?: string | null
+          buyer_type?: string
+          created_at?: string
+          data_category?: string
+          id?: string
+          impact_summary?: string
+          intent_type?: string | null
+          payout_amount?: number | null
+          potential_uses?: string[]
+          reference_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       vulture_ledger: {
         Row: {
           anchored_at: string | null
