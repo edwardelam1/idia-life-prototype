@@ -34,12 +34,17 @@ export function classifyRoutine(text: unknown): RoutineCategory {
   return "OTHER";
 }
 
+/**
+ * Canonical Entity Resolution id first (the matched authority, else the first one),
+ * then the resolved name, and only then what the person literally said.
+ */
 // deno-lint-ignore no-explicit-any
-function slotValue(slot: any): string | null {
-  const resolved = slot?.resolutions?.resolutionsPerAuthority?.find(
+export function slotValue(slot: any): string | null {
+  const authorities = slot?.resolutions?.resolutionsPerAuthority;
+  const resolved = (Array.isArray(authorities)
     // deno-lint-ignore no-explicit-any
-    (a: any) => a?.status?.code === "ER_SUCCESS_MATCH",
-  )?.values?.[0]?.value;
+    ? authorities.find((a: any) => a?.status?.code === "ER_SUCCESS_MATCH") ?? authorities[0]
+    : undefined)?.values?.[0]?.value;
   const raw = resolved?.id ?? resolved?.name ?? slot?.value;
   if (typeof raw !== "string" && typeof raw !== "number") return null;
   const cleaned = String(raw).trim().toLowerCase().replace(/[\s-]+/g, "_");
@@ -155,5 +160,76 @@ export function normalizeReminder(alert: any, fallbackNow = new Date()): Normali
     iana_timezone: tz,
     recorded_at: new Date(recordedMs).toISOString(),
     updated_key: Number.isFinite(updatedMs) ? new Date(updatedMs).toISOString() : "unknown",
+  };
+}
+
+// ── Routine reminders created by voice ───────────────────────────────
+// The reminder wording is fixed per category, so nothing the person said is sent or stored.
+export const ROUTINE_REMINDER_TEXT: Record<Exclude<RoutineCategory, "OTHER">, string> = {
+  MEDICATION: "Time to take your medication.",
+  HYDRATION: "Time to drink some water.",
+  FITNESS: "Time for your workout.",
+  SLEEP: "Time to wind down for bed.",
+  FOCUS: "Time for your focus session.",
+};
+
+export type RoutineReminder =
+  | { ok: true; routine_category: Exclude<RoutineCategory, "OTHER">; time: string }
+  | { ok: false; reason: "routine" | "time" };
+
+/** `routine` must resolve to one of the five categories and `time` to an exact HH:MM. */
+// deno-lint-ignore no-explicit-any
+export function normalizeRoutineReminder(slots: any): RoutineReminder {
+  const resolved = slotValue(slots?.routine)?.toUpperCase() ?? "";
+  const category = (ROUTINE_CATEGORIES as readonly string[]).includes(resolved)
+    ? resolved as RoutineCategory
+    : classifyRoutine(slots?.routine?.value); // spoken words are classified in memory only
+  if (category === "OTHER") return { ok: false, reason: "routine" };
+  const time = typeof slots?.time?.value === "string" ? slots.time.value.trim() : "";
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, reason: "time" };
+  return { ok: true, routine_category: category, time };
+}
+
+/** Next wall-clock occurrence of HH:MM in the given timezone, as Alexa's local format. */
+export function nextLocalOccurrence(time: string, tz: string, now = new Date()): string | null {
+  if (!isIanaTimezone(tz) || !/^\d{2}:\d{2}$/.test(time)) return null;
+  const parts: Record<string, number> = {};
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+  });
+  for (const p of formatter.formatToParts(now)) if (p.type !== "literal") parts[p.type] = Number(p.value);
+  const [hour, minute] = time.split(":").map(Number);
+  const later = hour * 60 + minute > parts.hour * 60 + parts.minute;
+  const day = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + (later ? 0 : 1)));
+  return `${day.toISOString().slice(0, 10)}T${time}:00.000`;
+}
+
+/** Body for POST /v1/alerts/reminders: a daily reminder with fixed, category-only wording. */
+export function buildRoutineReminderRequest(
+  reminder: Extract<RoutineReminder, { ok: true }>, tz: string, locale: string, now = new Date(),
+) {
+  const scheduledTime = nextLocalOccurrence(reminder.time, tz, now);
+  if (!scheduledTime) return null;
+  const [hour, minute] = reminder.time.split(":").map(Number);
+  return {
+    requestTime: now.toISOString(),
+    trigger: {
+      type: "SCHEDULED_ABSOLUTE",
+      scheduledTime,
+      timeZoneId: tz,
+      recurrence: {
+        startDateTime: scheduledTime,
+        recurrenceRules: [`FREQ=DAILY;BYHOUR=${hour};BYMINUTE=${minute};BYSECOND=0;INTERVAL=1;`],
+      },
+    },
+    alertInfo: {
+      spokenInfo: {
+        content: [{
+          locale: /^[a-z]{2}-[A-Z]{2}$/.test(locale) ? locale : "en-US",
+          text: ROUTINE_REMINDER_TEXT[reminder.routine_category],
+        }],
+      },
+    },
+    pushNotification: { status: "ENABLED" },
   };
 }

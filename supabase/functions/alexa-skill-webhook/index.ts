@@ -12,7 +12,9 @@ import {
   serviceClient,
 } from "../_shared/alexa.ts";
 import { AlexaVerificationError, verifyAlexaRequest } from "./verify.ts";
-import { normalizeCheckIn, normalizeReminder, REMINDERS_SCOPE } from "./normalize.ts";
+import {
+  buildRoutineReminderRequest, normalizeCheckIn, normalizeReminder, normalizeRoutineReminder, REMINDERS_SCOPE,
+} from "./normalize.ts";
 
 const TAG = "ALEXA_WEBHOOK";
 // Source-based reliability: a device-recorded reminder state outranks a self-reported score.
@@ -220,6 +222,104 @@ async function syncReminders(db: Db, conn: Row, acaHash: string, sys: Row, sourc
   console.info(`[${TAG}][END: SyncReminders] reminders=${alerts.length} new=${inserted}`);
 }
 
+/** The device's own timezone setting (needs no extra permission). Null when Amazon won't say. */
+async function deviceTimezone(endpoint: string, sys: Row): Promise<string | null> {
+  const deviceId = sys?.device?.deviceId;
+  if (!deviceId || !sys?.apiAccessToken) return null;
+  console.info(`[${TAG}][BEGIN: DeviceTimezone]`);
+  try {
+    const res = await fetch(`${endpoint}/v2/devices/${encodeURIComponent(deviceId)}/settings/System.timeZone`, {
+      headers: { Authorization: `Bearer ${sys.apiAccessToken}` },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) {
+      await res.body?.cancel();
+      errorBlock("DeviceTimezone", `status=${res.status}`);
+      return null;
+    }
+    const tz = await res.json().catch(() => null);
+    console.info(`[${TAG}][END: DeviceTimezone] resolved=${typeof tz === "string"}`);
+    return typeof tz === "string" ? tz : null;
+  } catch (error) {
+    errorBlock("DeviceTimezone", (error as Error)?.message ?? String(error));
+    return null;
+  }
+}
+
+const ROUTINE_HELP = "You can set a daily reminder for medication, water, a workout, bedtime or focus. " +
+  "For example, say: remind me to take my medication at 8 a.m.";
+const PERMISSION_PROMPT = "I need permission to manage reminders. I've sent a card to your Alexa app so you can turn it on.";
+
+function spokenTime(time: string): string {
+  const [hour, minute] = time.split(":").map(Number);
+  const h = hour % 12 === 0 ? 12 : hour % 12;
+  return `${h}${minute ? `:${String(minute).padStart(2, "0")}` : ""} ${hour < 12 ? "a.m." : "p.m."}`;
+}
+
+/** In-session reminder creation. Returns the spoken reply; only status codes are logged. */
+async function createRoutineReminder(db: Db, conn: Row, acaHash: string, request: Row, sys: Row): Promise<[string, Response]> {
+  const routine = normalizeRoutineReminder(request?.intent?.slots);
+  if (!routine.ok) {
+    return [`routine reminder rejected (${routine.reason})`, speak(
+      routine.reason === "time" ? "What time should I remind you each day? For example, 8 a.m." : ROUTINE_HELP,
+      { end: false, reprompt: ROUTINE_HELP },
+    )];
+  }
+  const askPermission = async (): Promise<Response> => {
+    await db.from("alexa_connections")
+      .update({ reminders_permission_granted: false, last_error: "reminders_permission_missing" })
+      .eq("user_id", conn.user_id);
+    return speak(PERMISSION_PROMPT, { card: { type: "AskForPermissionsConsent", permissions: [REMINDERS_SCOPE] } });
+  };
+  if (!sys?.apiAccessToken) return ["routine reminder: no api token, asked for permission", await askPermission()];
+
+  const endpoint = alexaApiEndpoint(sys?.apiEndpoint) ?? alexaApiEndpoint(conn.alexa_api_endpoint) ?? DEFAULT_ALEXA_API_ENDPOINT;
+  const tz = await deviceTimezone(endpoint, sys);
+  const payload = tz ? buildRoutineReminderRequest(routine, tz, String(request?.locale ?? ""), new Date()) : null;
+  if (!payload) {
+    return ["routine reminder: timezone unavailable", speak("I couldn't read this device's time zone, so I didn't set the reminder. Please try again.")];
+  }
+
+  console.info(`[${TAG}][BEGIN: CreateReminder] category=${routine.routine_category}`);
+  let res: Response;
+  try {
+    res = await fetch(`${endpoint}/v1/alerts/reminders`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${sys.apiAccessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(6000),
+    });
+  } catch (error) {
+    errorBlock("CreateReminder", (error as Error)?.message ?? String(error));
+    return ["routine reminder: request failed", speak("I couldn't reach Alexa reminders just now. Please try again.")];
+  }
+
+  if (res.ok) {
+    await res.body?.cancel();
+    console.info(`[${TAG}][END: CreateReminder] status=${res.status}`);
+    await db.from("alexa_connections")
+      .update({ reminders_permission_granted: true, last_error: null }).eq("user_id", conn.user_id);
+    // The new reminder's state enters the pipeline through the same Zero-PII list sync as every other one.
+    background(syncReminders(db, conn, acaHash, sys, "REMINDER_POLL"));
+    return ["routine reminder created", speak(
+      `Done. I'll remind you every day at ${spokenTime(routine.time)}.`,
+    )];
+  }
+
+  const failure = await res.json().catch(() => ({}));
+  const code = /^[A-Z_]{3,40}$/.test(String(failure?.code ?? "")) ? String(failure.code) : "none";
+  errorBlock("CreateReminder", `status=${res.status} code=${code}`);
+  console.info(`[${TAG}][END: CreateReminder] status=${res.status}`);
+  if (res.status === 403 && code === "MAX_REMINDERS_EXCEEDED") {
+    return ["routine reminder: limit reached", speak("You've reached the reminder limit for this skill. Delete one in the Alexa app and try again.")];
+  }
+  if (res.status === 403 && code === "DEVICE_NOT_SUPPORTED") {
+    return ["routine reminder: device unsupported", speak("This device doesn't support reminders. Please try from an Echo device.")];
+  }
+  if (res.status === 401 || res.status === 403) return ["routine reminder: asked for permission", await askPermission()];
+  return ["routine reminder: rejected", speak("Alexa couldn't set that reminder. Please try again in a moment.")];
+}
+
 const NOT_LINKED = "To use Life by IDIA with Alexa, open the Life by IDIA app, go to Data, and connect Alexa.";
 const CHECKIN_HELP = "You can log energy, mood, stress, focus or recovery with a score from 1 to 10. For example, say: my energy is 8.";
 
@@ -248,14 +348,21 @@ async function handle(body: any): Promise<Response> {
     return done(conn ? "account linked" : "no matching account");
   }
   if (type === "AlexaSkillEvent.SkillDisabled") {
-    if (conn) {
-      await db.from("alexa_connections").update({
+    // Amazon sends no token with this event: the hashed Amazon account is the only match.
+    const disabled = alexaUserId ? await resolveConnection(db, null, alexaUserId) : null;
+    if (disabled) {
+      console.info(`[${TAG}][BEGIN: SkillDisabledCleanup]`);
+      const { error: connError } = await db.from("alexa_connections").update({
         status: "disabled", access_token_hash: null, access_token_expires_at: null, refresh_token_hash: null,
-      }).eq("user_id", conn.user_id);
-      await db.from("data_connections").update({ is_active: false })
-        .eq("user_id", conn.user_id).eq("connection_type", "alexa");
+        reminders_permission_granted: false,
+      }).eq("alexa_user_id_hash", disabled.alexa_user_id_hash);
+      if (connError) errorBlock("SkillDisabledCleanup.Connection", connError.message);
+      const { error: dcError } = await db.from("data_connections").update({ is_active: false })
+        .eq("user_id", disabled.user_id).eq("connection_type", "alexa");
+      if (dcError) errorBlock("SkillDisabledCleanup.DataConnection", dcError.message);
+      console.info(`[${TAG}][END: SkillDisabledCleanup]`);
     }
-    return done(conn ? "skill disabled" : "no matching account");
+    return done(disabled ? "skill disabled" : "no matching account");
   }
   if (type === "AlexaSkillEvent.SkillPermissionAccepted" || type === "AlexaSkillEvent.SkillPermissionChanged") {
     const scopes: string[] = (request?.body?.acceptedPermissions ?? []).map((p: Row) => String(p?.scope ?? ""));
@@ -327,7 +434,18 @@ async function handle(body: any): Promise<Response> {
       background(syncReminders(db, conn, acaHash, sys, "REMINDER_POLL"));
       return done(`check-in ${outcome}`, speak(`Logged. ${checkIn.telemetry_type} ${checkIn.metric_value} out of 10.`));
     }
-    if (intent === "AMAZON.HelpIntent") return done("help", speak(CHECKIN_HELP, { end: false, reprompt: CHECKIN_HELP }));
+    if (intent === "CreateRoutineReminderIntent") {
+      const acaHash = await consentHash(db, conn.user_id);
+      if (!acaHash) {
+        errorBlock("ResolveACA", "no consent artifact for Alexa - refusing reminder");
+        return done("missing consent artifact", speak("I can't set that yet. Please reconnect Alexa in the Life by IDIA app."));
+      }
+      const [note, response] = await createRoutineReminder(db, conn, acaHash, request, sys);
+      return done(note, response);
+    }
+    if (intent === "AMAZON.HelpIntent") {
+      return done("help", speak(`${CHECKIN_HELP} ${ROUTINE_HELP}`, { end: false, reprompt: CHECKIN_HELP }));
+    }
     if (intent === "AMAZON.StopIntent" || intent === "AMAZON.CancelIntent") return done("stop", speak("Goodbye."));
     return done("fallback", speak(`Sorry, I didn't catch that. ${CHECKIN_HELP}`, { end: false, reprompt: CHECKIN_HELP }));
   }

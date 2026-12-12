@@ -22,7 +22,8 @@ const AlexaCallback = () => {
       if (cancelled) return;
 
       if (!data?.session) {
-        const link = alexaDeepLink(detail);
+        // Hand Amazon's exact answer back to the app, untouched.
+        const link = window.location.search ? `idialife://alexa-callback${window.location.search}` : alexaDeepLink(detail);
         console.log("[ALEXA_CALLBACK_PAGE][END: Route] no session here - handing back to the app");
         setAppLink(link);
         window.location.href = link;

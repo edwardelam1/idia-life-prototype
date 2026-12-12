@@ -1,7 +1,10 @@
 # Roadmap
 
 - [x] Alexa data source: tables, five backend functions, Data page tile + connection screen, /alexa-callback page, app-link file, sale-pipeline staging. Nine rule tests passed; functions deployed and report missing secrets; screens checked signed-out.
-- [ ] Verify a real Alexa link, voice check-in and reminder sync end to end — needs the Amazon skill, secrets and a published app.
+- [x] Alexa follow-up: temporary Amazon manifest function, its token and leftover code removed; official logo applied; daily routine reminders by voice (CreateRoutineReminderIntent) added; 11 rule tests pass; live webhook rejects unsigned and forged requests with 400.
+- [ ] Verify a real Alexa link, voice check-in, voice-created reminder and reminder sync end to end — needs the Swift updates and a published app.
+- [ ] App-link file returns 404 on life.thebigidia.com — needs a publish, then a re-check that it is served as JSON.
+- [ ] Add CreateRoutineReminderIntent (slots `routine`, `time`) to the skill's interaction model — user does this in the Alexa developer console.
 - [ ] Alexa secrets and Amazon developer console setup — waits on the user's Alexa developer account.
 - [ ] Alexa Swift updates in ContentView and Associated Domains — user applies in Xcode.
 
