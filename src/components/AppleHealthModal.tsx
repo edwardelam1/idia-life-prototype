@@ -126,7 +126,7 @@ const AppleHealthModal = ({ isOpen, onClose, onComplete, existingConnection, onD
       .limit(1);
     if (row && row.length > 0) {
       const nowIso = new Date().toISOString();
-      const patch: Record<string, unknown> = { is_active: true, last_sync_at: nowIso };
+      const patch: { is_active: boolean; last_sync_at: string; metadata?: any } = { is_active: true, last_sync_at: nowIso };
       // Stamp the moment the link was switched on: the 24-hour "no data" check counts from here.
       if (row[0].is_active !== true) {
         const existing = row[0].metadata && typeof row[0].metadata === "object" ? (row[0].metadata as object) : {};

@@ -84,10 +84,10 @@ export function useLifeChallengeProgress() {
       .maybeSingle();
     if (selectError) throw selectError;
     if (existing) {
-      const { error } = await supabase.from("life_challenge_progress").update({ [field]: now }).eq("id", existing.id);
+      const { error } = await supabase.from("life_challenge_progress").update({ [field]: now } as { updated_at?: string }).eq("id", existing.id);
       if (error) throw error;
     } else {
-      const { error } = await supabase.from("life_challenge_progress").insert({ user_id: user.id, [field]: now });
+      const { error } = await supabase.from("life_challenge_progress").insert({ user_id: user.id, [field]: now } as { user_id: string });
       if (error) throw error;
     }
     if (field === "assessment_completed_at") setState((current) => ({ ...current, assessment: true }));
