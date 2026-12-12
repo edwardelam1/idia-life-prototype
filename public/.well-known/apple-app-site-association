@@ -3,9 +3,12 @@
     "apps": [],
     "details": [
       {
-        "appIDs": ["3TBCVWS75W.com.idiadata.LovableHealthWrapper"],
+        "appIDs": ["3TBCVWS75W.com.thebigidia.Life"],
         "components": [
-          { "/": "/alexa-callback*", "comment": "Alexa App-to-App Account Linking return path" }
+          {
+            "/": "/alexa-callback*",
+            "comment": "Alexa App-to-App Account Linking return path"
+          }
         ]
       }
     ]
