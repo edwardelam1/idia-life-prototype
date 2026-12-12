@@ -17,7 +17,7 @@ import FordConnectionModal from "./FordConnectionModal";
 import StravaConnectionModal from "./StravaConnectionModal";
 import NestConnectionModal from "./NestConnectionModal";
 import AlexaConnectionModal from "./AlexaConnectionModal";
-import alexaLogo from "@/assets/alexa-logo.svg";
+import alexaLogoAsset from "@/assets/alexa-logo.png.asset.json";
 import { alexaEnabled } from "@/config/featureFlags";
 import { useAlexaLinkCallback } from "@/hooks/useAlexaLinkCallback";
 import { alexaFailureMessage } from "@/lib/alexaLinking";
@@ -589,7 +589,7 @@ const DataDashboard = () => {
           }}
         >
           <div className="w-16 h-16 rounded-full overflow-hidden bg-background shadow-sm border border-border transition-all group-hover:scale-105 flex items-center justify-center">
-            <img src={alexaLogo} alt="Alexa" className="w-8 h-8 object-contain" />
+            <img src={alexaLogoAsset.url} alt="Alexa" className="w-8 h-8 object-contain" />
           </div>
           <p className="text-[10px] font-bold mt-2 uppercase tracking-wider text-muted-foreground text-center">Alexa</p>
           <p className="text-[9px] text-muted-foreground/70 mt-0.5 text-center">Routines & Check-Ins</p>
@@ -800,7 +800,7 @@ const DataDashboard = () => {
                           <img src={nestLogo} alt="Nest" className="w-8 h-8 object-contain" />
                         )}
                         {connection.connection_type === "alexa" && (
-                          <img src={alexaLogo} alt="Alexa" className="w-8 h-8 object-contain" />
+                          <img src={alexaLogoAsset.url} alt="Alexa" className="w-8 h-8 object-contain" />
                         )}
                       </div>
                       <div className="absolute -top-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full border-2 border-background flex items-center justify-center">

@@ -10,7 +10,7 @@ import { generateACAHash } from "@/utils/acaGenerator";
 import { recordACA } from "@/utils/acaLedger";
 import { ALEXA_CONSENT_SCOPES, ALEXA_REVOKE_SCOPES, ALEXA_SOURCE_ID } from "@/config/consent";
 import { ALEXA_RETURNED_EVENT, alexaFailureMessage, type AlexaLinkResult } from "@/lib/alexaLinking";
-import alexaLogo from "@/assets/alexa-logo.svg";
+import alexaLogoAsset from "@/assets/alexa-logo.png.asset.json";
 
 interface AlexaConnectionModalProps {
   isOpen: boolean;
@@ -470,7 +470,7 @@ const AlexaConnectionModal = ({
       <DialogContent className="max-w-sm">
         <DialogHeader className="pb-1">
           <DialogTitle className="flex items-center space-x-2.5">
-            <img src={alexaLogo} alt="Alexa" className="h-5 w-auto object-contain" />
+            <img src={alexaLogoAsset.url} alt="Alexa" className="h-5 w-auto object-contain" />
             <span>{existingConnection ? "Alexa" : "Connect Alexa"}</span>
           </DialogTitle>
         </DialogHeader>
@@ -479,7 +479,7 @@ const AlexaConnectionModal = ({
           {existingConnection ? (
             <div className="space-y-3">
               <div className="text-center py-2">
-                <img src={alexaLogo} alt="Alexa" className="h-7 w-auto mx-auto mb-2 object-contain" />
+                <img src={alexaLogoAsset.url} alt="Alexa" className="h-7 w-auto mx-auto mb-2 object-contain" />
                 <h3 className="font-medium text-sm text-cyan-800 dark:text-cyan-300">Alexa Active</h3>
                 <p className="text-xs text-muted-foreground">Routine adherence and voice check-ins</p>
               </div>
