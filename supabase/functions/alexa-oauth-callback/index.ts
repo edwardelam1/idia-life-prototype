@@ -24,12 +24,15 @@ Deno.serve(async (req) => {
   };
 
   try {
-    const cfg = readConfig([
+    const cfg = readConfig(TAG, [
       "ALEXA_SKILL_ID", "ALEXA_LWA_CLIENT_ID", "ALEXA_LWA_CLIENT_SECRET", "ALEXA_REDIRECT_URI",
-      "ALEXA_SKILL_LINK_REDIRECT_URI", "ALEXA_IDIA_OAUTH_CLIENT_ID", "ALEXA_IDIA_OAUTH_CLIENT_SECRET",
-      "ALEXA_VAULT_KEY",
+      "ALEXA_IDIA_OAUTH_CLIENT_ID", "ALEXA_IDIA_OAUTH_CLIENT_SECRET", "ALEXA_VAULT_KEY",
     ] as const);
     if (cfg.missing.length) return configError(TAG, cfg.missing);
+    // The redirect URI bound to the IDIA code. Amazon echoes it to alexa-oauth-token,
+    // which compares it with the stored one, so it only has to be the same value in
+    // both places: the app's own return address unless an override is set.
+    const linkRedirectUri = Deno.env.get("ALEXA_SKILL_LINK_REDIRECT_URI")?.trim() || cfg.values.ALEXA_REDIRECT_URI;
     const stage = Deno.env.get("ALEXA_SKILL_STAGE")?.trim() || "development";
 
     const supabase = serviceClient();
@@ -140,7 +143,7 @@ Deno.serve(async (req) => {
       auth_code_hash: await hmacHex("alexa-code", idiaAuthCode),
       user_id: user.id,
       platform_guid: user.id,
-      redirect_uri: cfg.values.ALEXA_SKILL_LINK_REDIRECT_URI,
+      redirect_uri: linkRedirectUri,
       expires_at: new Date(Date.now() + CODE_TTL_MS).toISOString(),
     });
     if (codeError) {
@@ -159,7 +162,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           stage,
           accountLinkRequest: {
-            redirectUri: cfg.values.ALEXA_SKILL_LINK_REDIRECT_URI,
+            redirectUri: linkRedirectUri,
             authCode: idiaAuthCode,
             type: "AUTH_CODE",
           },

@@ -9,7 +9,7 @@ import { eventTracker } from "@/utils/EventTracker";
 import { generateACAHash } from "@/utils/acaGenerator";
 import { recordACA } from "@/utils/acaLedger";
 import { ALEXA_CONSENT_SCOPES, ALEXA_REVOKE_SCOPES, ALEXA_SOURCE_ID } from "@/config/consent";
-import { ALEXA_RETURNED_EVENT, alexaFailureMessage, type AlexaLinkResult } from "@/lib/alexaLinking";
+import { ALEXA_RETURNED_EVENT, alexaFailureMessage, readAlexaFunctionError, type AlexaLinkResult } from "@/lib/alexaLinking";
 import alexaLogoAsset from "@/assets/alexa-logo.png.asset.json";
 
 interface AlexaConnectionModalProps {
@@ -325,12 +325,8 @@ const AlexaConnectionModal = ({
           body: {},
         });
         if (startError) {
-          let reason = startError.message || "Unknown error";
-          try {
-            const body = await (startError as any).context?.json?.();
-            if (body?.error) reason = String(body.error);
-          } catch { /* keep the message */ }
-          throw new Error(reason);
+          const failure = await readAlexaFunctionError(startError, startError.message || "Unknown error");
+          throw Object.assign(new Error(failure.reason), { missing: failure.missing });
         }
         if (!startData?.alexaAppUrl || !startData?.lwaFallbackUrl || !startData?.state) {
           throw new Error(startData?.error ?? "No linking address received from server");
@@ -423,7 +419,7 @@ const AlexaConnectionModal = ({
         } else {
           toast({
             title: "Connection Failed",
-            description: alexaFailureMessage(error?.message),
+            description: alexaFailureMessage(error?.message, error?.missing),
             variant: "destructive",
           });
         }

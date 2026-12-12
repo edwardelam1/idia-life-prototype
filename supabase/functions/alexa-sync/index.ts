@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
   };
 
   try {
-    const cfg = readConfig(["ALEXA_LWA_CLIENT_ID", "ALEXA_LWA_CLIENT_SECRET", "ALEXA_VAULT_KEY"] as const);
+    const cfg = readConfig(TAG, ["ALEXA_LWA_CLIENT_ID", "ALEXA_LWA_CLIENT_SECRET", "ALEXA_VAULT_KEY"] as const);
     if (cfg.missing.length) return configError(TAG, cfg.missing);
 
     const parsed = Body.safeParse(await req.json().catch(() => ({})));

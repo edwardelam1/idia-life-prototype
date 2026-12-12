@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return oauthError("invalid_request", 405);
   console.info(`[${TAG}][BEGIN: Request]`);
   try {
-    const cfg = readConfig(["ALEXA_IDIA_OAUTH_CLIENT_ID", "ALEXA_IDIA_OAUTH_CLIENT_SECRET", "ALEXA_VAULT_KEY"] as const);
+    const cfg = readConfig(TAG, ["ALEXA_IDIA_OAUTH_CLIENT_ID", "ALEXA_IDIA_OAUTH_CLIENT_SECRET", "ALEXA_VAULT_KEY"] as const);
     if (cfg.missing.length) return configError(TAG, cfg.missing);
 
     const form = new URLSearchParams(await req.text());

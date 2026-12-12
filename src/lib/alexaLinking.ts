@@ -12,6 +12,21 @@ export { alexaDeepLink, parseAlexaCallback, type AlexaCallbackDetail } from "./a
 export interface AlexaLinkResult {
   ok: boolean;
   reason?: string;
+  /** Secret names the server reported as absent (names only). */
+  missing?: string[];
+}
+
+/** Reads the reason and any missing secret names out of a failed function call. */
+export async function readAlexaFunctionError(error: unknown, fallback: string): Promise<{ reason: string; missing: string[] }> {
+  let reason = fallback;
+  let missing: string[] = [];
+  try {
+    const body = await (error as any)?.context?.json?.();
+    if (body?.error) reason = String(body.error);
+    if (Array.isArray(body?.missing)) missing = body.missing.map(String);
+  } catch { /* keep the fallback */ }
+  if (missing.length) console.error(`[ALEXA_LINK][ERROR: Config] ${reason} missing=${missing.join(", ")}`);
+  return { reason, missing };
 }
 
 /** Hands a native return to whichever screen is listening, and parks it if none is mounted yet. */
@@ -54,12 +69,8 @@ export function completeAlexaLinking(detail: AlexaCallbackDetail): Promise<Alexa
         body: { code: detail.code, state: detail.state },
       });
       if (error) {
-        let reason = "link_failed";
-        try {
-          const body = await (error as any).context?.json?.();
-          if (body?.error) reason = String(body.error);
-        } catch { /* keep the generic reason */ }
-        throw new Error(reason);
+        const failure = await readAlexaFunctionError(error, "link_failed");
+        throw Object.assign(new Error(failure.reason), { missing: failure.missing });
       }
       if (!data?.success) throw new Error(String(data?.error ?? "link_failed"));
       console.log("[ALEXA_LINK][END: Complete] linked");
@@ -69,7 +80,7 @@ export function completeAlexaLinking(detail: AlexaCallbackDetail): Promise<Alexa
       console.error(`[ALEXA_LINK][ERROR: Complete] ${err?.message ?? err}`);
       console.error("--- END ERROR HANDLING: Alexa link completion ---");
       console.log("[ALEXA_LINK][END: Complete] failed");
-      return { ok: false, reason: err?.message ?? "link_failed" };
+      return { ok: false, reason: err?.message ?? "link_failed", missing: err?.missing };
     }
   })();
   submissions.set(detail.state, submission);
@@ -85,6 +96,7 @@ const REASONS: Record<string, string> = {
   skill_enablement_failed: "Amazon couldn't enable the Life by IDIA skill. Please try again.",
 };
 
-export function alexaFailureMessage(reason?: string): string {
-  return (reason && REASONS[reason]) || "Please try connecting again.";
+export function alexaFailureMessage(reason?: string, missing?: string[]): string {
+  const message = (reason && REASONS[reason]) || "Please try connecting again.";
+  return missing?.length ? `${message} Missing: ${missing.join(", ")}.` : message;
 }

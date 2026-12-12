@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   console.info(`[${TAG}][BEGIN: Request]`);
   try {
-    const cfg = readConfig(["ALEXA_LWA_CLIENT_ID", "ALEXA_REDIRECT_URI"] as const);
+    const cfg = readConfig(TAG, ["ALEXA_LWA_CLIENT_ID", "ALEXA_REDIRECT_URI"] as const);
     if (cfg.missing.length) return configError(TAG, cfg.missing);
 
     const supabase = serviceClient();

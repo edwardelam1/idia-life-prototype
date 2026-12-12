@@ -218,7 +218,7 @@ const DataDashboard = () => {
     } else {
       toast({
         title: "Alexa connection failed",
-        description: alexaFailureMessage(result.reason),
+        description: alexaFailureMessage(result.reason, result.missing),
         variant: "destructive",
       });
     }

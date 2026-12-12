@@ -459,7 +459,7 @@ Deno.serve(async (req) => {
   const started = Date.now();
   console.info(`[${TAG}][BEGIN: Request]`);
 
-  const cfg = readConfig(["ALEXA_SKILL_ID", "ALEXA_VAULT_KEY"] as const);
+  const cfg = readConfig(TAG, ["ALEXA_SKILL_ID", "ALEXA_VAULT_KEY"] as const);
   if (cfg.missing.length) return configError(TAG, cfg.missing);
 
   // Signature covers the exact bytes Amazon sent: read them before any parsing.

@@ -12,23 +12,49 @@ export const json = (body: unknown, status = 200, extra: Record<string, string> 
     headers: { ...corsHeaders, "Content-Type": "application/json", ...extra },
   });
 
-/** Reads required secrets; callers return a structured error when any are absent. */
-export function readConfig<T extends string>(names: readonly T[]) {
+/**
+ * Canonical Alexa secret names. Every Alexa function reads these exact names
+ * through readConfig; there are no aliases.
+ */
+export const ALEXA_OPTIONAL_SECRETS = ["ALEXA_SKILL_STAGE", "ALEXA_SKILL_LINK_REDIRECT_URI", "ALEXA_PKCE"] as const;
+
+/**
+ * Validates the secrets a function needs. Logs presence only (never a value)
+ * and returns the names that are absent so callers can answer with them.
+ */
+export function readConfig<T extends string>(tag: string, names: readonly T[]) {
+  console.info(`[ALEXA_CONFIG][BEGIN: ValidateEnv] fn=${tag}`);
   const values = {} as Record<T, string>;
   const missing: T[] = [];
+  const presence: Record<string, boolean> = {};
   for (const name of names) {
     const value = Deno.env.get(name)?.trim();
+    presence[name] = !!value;
     if (value) values[name] = value;
     else missing.push(name);
   }
+  const optional: Record<string, boolean> = {};
+  for (const name of ALEXA_OPTIONAL_SECRETS) optional[name] = !!Deno.env.get(name)?.trim();
+  console.info(
+    `[ALEXA_CONFIG][TRACE: ValidateEnv] fn=${tag} required=${JSON.stringify(presence)} optional=${JSON.stringify(optional)}`,
+  );
+  if (missing.length) {
+    console.error("--- BEGIN ERROR HANDLING ---");
+    console.error(`[ALEXA_CONFIG][ERROR: ValidateEnv] fn=${tag} missing=${JSON.stringify(missing)}`);
+    console.error("--- END ERROR HANDLING ---");
+  }
+  console.info(`[ALEXA_CONFIG][END: ValidateEnv] fn=${tag} ok=${missing.length === 0}`);
   return { values, missing };
 }
 
+/** The response for absent secrets: always names them, never a blind "not set up". */
 export function configError(tag: string, missing: string[]) {
-  console.error(`--- BEGIN ERROR HANDLING: ${tag} configuration ---`);
-  console.error(`[${tag}][ERROR: Config] missing secrets: ${missing.join(", ")}`);
-  console.error(`--- END ERROR HANDLING: ${tag} configuration ---`);
-  return json({ error: "alexa_not_configured", missing }, 503);
+  return json({
+    error: "alexa_not_configured",
+    function: tag,
+    missing,
+    message: `Missing secret${missing.length === 1 ? "" : "s"}: ${missing.join(", ")}`,
+  }, 503);
 }
 
 // deno-lint-ignore no-explicit-any
