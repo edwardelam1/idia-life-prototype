@@ -116,3 +116,6 @@ verify_jwt = false
 
 [functions.alexa-sync]
 verify_jwt = false
+
+[functions.alexa-smapi-manifest-sync]
+verify_jwt = false
